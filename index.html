@@ -1,0 +1,1350 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <title>Operasi Senjakala</title>
+        <meta
+            name="description"
+            content="Operasi Senjakala: simulasi fiksi bertema militer. Jet tempur, tank, rudal, kapal selam, ICBM, dan ledakan nuklir dalam animasi 3D yang digerakkan scroll. Semua unit rekaan."
+        />
+        <meta name="theme-color" content="#070a08" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira+Stencil+One&family=Saira:wght@400;500;600&family=Share+Tech+Mono&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="/src/styles.css" />
+    </head>
+    <body>
+        <canvas id="gl" aria-hidden="true"></canvas>
+        <svg id="leaders" aria-hidden="true"></svg>
+        <div id="tags" aria-hidden="true"><div id="tag"></div></div>
+        <div id="count" aria-hidden="true" hidden></div>
+        <div id="wipe" aria-hidden="true"></div>
+        <div id="cursor" aria-hidden="true"></div>
+        <div id="loader" hidden>
+            <b><span id="pct">0</span>%</b><small>Mengunci sistem</small>
+        </div>
+
+        <header class="top">
+            <a class="logo mag" href="#hero" data-go="hero"
+                ><i></i><span>SENJAKALA</span></a
+            >
+            <div class="where" aria-live="polite">
+                <span id="where">Pengarahan</span>
+            </div>
+            <div class="tools">
+                <button
+                    class="pill"
+                    id="soundBtn"
+                    type="button"
+                    aria-pressed="false"
+                >
+                    Suara: mati
+                </button>
+                <button
+                    class="pill"
+                    id="menuBtn"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="menu"
+                >
+                    Menu
+                </button>
+            </div>
+        </header>
+        <div id="progress"></div>
+        <nav id="rail" aria-label="Bab"></nav>
+        <div id="menu" hidden><ol></ol></div>
+
+        <aside id="hud" aria-hidden="true">
+            <div class="rd">
+                <small id="hL1">STATUS</small><b id="hV1">SIAGA</b>
+            </div>
+            <div class="rd">
+                <small id="hL2">UNIT</small><b id="hV2">5 / 5</b>
+            </div>
+            <div class="sys">
+                <span id="hFps">0</span> fps · <span id="hPart">0</span> titik
+            </div>
+        </aside>
+        <canvas id="radar" width="192" height="192" aria-hidden="true"></canvas>
+
+        <main>
+            <!-- 0. pengarahan -->
+            <section class="chapter" id="hero" data-name="Pengarahan">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy">
+                            <p class="kicker" data-scr>
+                                Simulasi fiksi · Peringkat: rekaan
+                            </p>
+                            <h1 id="heroTitle">
+                                <span class="line">Operasi</span
+                                ><span class="line">Senjakala</span>
+                            </h1>
+                            <p class="lead">
+                                Lima unit rekaan dalam satu gulungan layar: jet
+                                tempur, tank, rudal, kapal selam, dan ICBM,
+                                ditutup satu ledakan nuklir simulasi. Gulir
+                                untuk memulai.
+                            </p>
+                            <dl class="facts">
+                                <div>
+                                    <dd data-count="5">5</dd>
+                                    <dt>unit rekaan</dt>
+                                </div>
+                                <div>
+                                    <dd data-count="7">7</dd>
+                                    <dt>bab operasi</dt>
+                                </div>
+                                <div>
+                                    <dd>0</dd>
+                                    <dt>data nyata</dt>
+                                </div>
+                            </dl>
+                            <div class="row">
+                                <a
+                                    class="btn primary mag"
+                                    href="#udara"
+                                    data-go="udara"
+                                    >Mulai operasi</a
+                                >
+                                <a
+                                    class="btn mag"
+                                    href="#hanggar"
+                                    data-go="hanggar"
+                                    >Buka hanggar</a
+                                >
+                            </div>
+                        </div>
+                    </div>
+                    <div class="scroll-hint" aria-hidden="true"></div>
+                </div>
+            </section>
+
+            <!-- 1. udara -->
+            <section class="chapter" id="udara" data-name="Udara">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy">
+                            <p class="kicker" data-scr>Bab 1 · Udara</p>
+                            <h2 class="scat">Alap-alap membelah awan</h2>
+                            <p class="lead">
+                                AL-7 Alap-alap adalah jet tempur delta rekaan.
+                                Ikuti di atas awan, lihat rangkanya dibongkar,
+                                lalu saksikan rudalnya dilepas.
+                            </p>
+                            <ol class="steps">
+                                <li data-at="0">
+                                    <b>Kontak visual</b
+                                    ><span
+                                        >Jet tempur AL-7 muncul di atas lapisan
+                                        awan.</span
+                                    >
+                                </li>
+                                <li data-at=".2">
+                                    <b>Manuver</b
+                                    ><span
+                                        >Gulingan penuh. Mesin kembar menyala
+                                        dengan pembakar akhir.</span
+                                    >
+                                </li>
+                                <li data-at=".46">
+                                    <b>Bongkar rangka</b
+                                    ><span
+                                        >Kanopi, sayap delta, mesin kembar, dan
+                                        sirip ekor ditandai satu per satu.</span
+                                    >
+                                </li>
+                                <li data-at=".8">
+                                    <b>Lepas rudal</b
+                                    ><span
+                                        >Dua rudal meninggalkan rel di bawah
+                                        sayap.</span
+                                    >
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. darat -->
+            <section class="chapter" id="darat" data-name="Darat">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy right">
+                            <p class="kicker" data-scr>Bab 2 · Darat</p>
+                            <h2 class="scat">Badak merayap di gurun</h2>
+                            <p class="lead">
+                                BD-90 Badak, tank rekaan berkubah putar.
+                                Rantainya berputar mengikuti laju, dan satu
+                                tembakan menutup bab ini.
+                            </p>
+                            <ol class="steps">
+                                <li data-at="0">
+                                    <b>Maju</b
+                                    ><span
+                                        >Tank melaju di gurun senja. Debu
+                                        terangkat dari rantai.</span
+                                    >
+                                </li>
+                                <li data-at=".34">
+                                    <b>Bongkar rangka</b
+                                    ><span
+                                        >Rantai dan roda, kubah putar, meriam
+                                        utama, dan lambung.</span
+                                    >
+                                </li>
+                                <li data-at=".6">
+                                    <b>Bidik</b
+                                    ><span
+                                        >Kubah berputar mencari sasaran di
+                                        kejauhan.</span
+                                    >
+                                </li>
+                                <li data-at=".76">
+                                    <b>Tembak</b
+                                    ><span
+                                        >Hentakan, kilatan moncong, lalu
+                                        gelombang kejut.</span
+                                    >
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. rudal -->
+            <section class="chapter" id="rudal" data-name="Rudal">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy">
+                            <p class="kicker" data-scr>Bab 3 · Rudal</p>
+                            <h2 class="scat">Kilat mengunci sasaran</h2>
+                            <p class="lead">
+                                RD-4 Kilat meluncur dari bawah layar, melaju di
+                                atas medan malam, lalu menghantam drone sasaran
+                                latih.
+                            </p>
+                            <ol class="steps">
+                                <li data-at="0">
+                                    <b>Peluncuran</b
+                                    ><span
+                                        >Motor roket menyala. Rudal naik dan
+                                        membelok ke arah sasaran.</span
+                                    >
+                                </li>
+                                <li data-at=".24">
+                                    <b>Jelajah</b
+                                    ><span
+                                        >Rudal berputar stabil di atas medan
+                                        malam.</span
+                                    >
+                                </li>
+                                <li data-at=".5">
+                                    <b>Bongkar rangka</b
+                                    ><span
+                                        >Pencari sasaran, badan tengah, sirip
+                                        kendali, dan motor roket.</span
+                                    >
+                                </li>
+                                <li data-at=".74">
+                                    <b>Kunci sasaran</b
+                                    ><span
+                                        >Cincin pengunci menyempit di drone
+                                        sasaran latih.</span
+                                    >
+                                </li>
+                                <li data-at=".91">
+                                    <b>Tumbukan</b
+                                    ><span
+                                        >Sasaran latih pecah menjadi serpihan
+                                        dan api.</span
+                                    >
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. laut -->
+            <section class="chapter" id="laut" data-name="Laut">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy right">
+                            <p class="kicker" data-scr>Bab 4 · Laut</p>
+                            <h2 class="scat">Hiu menyelam senyap</h2>
+                            <p class="lead">
+                                KS-12 Hiu menembus permukaan, mengirim denyut
+                                sonar, lalu membuka palka untuk satu peluncuran
+                                dari bawah air.
+                            </p>
+                            <ol class="steps">
+                                <li data-at="0">
+                                    <b>Menyelam</b
+                                    ><span
+                                        >Garis air naik melewati layar. Cahaya
+                                        memudar ke biru gelap.</span
+                                    >
+                                </li>
+                                <li data-at=".22">
+                                    <b>Sonar aktif</b
+                                    ><span
+                                        >Cincin denyut menyebar dari lambung
+                                        kapal.</span
+                                    >
+                                </li>
+                                <li data-at=".5">
+                                    <b>Bongkar rangka</b
+                                    ><span
+                                        >Menara, baling-baling senyap, sirip
+                                        kemudi, dan palka peluncur.</span
+                                    >
+                                </li>
+                                <li data-at=".79">
+                                    <b>Palka terbuka</b
+                                    ><span
+                                        >Satu rudal kecil naik menembus air
+                                        bersama gelembung.</span
+                                    >
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. balistik -->
+            <section class="chapter" id="balistik" data-name="Balistik">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy">
+                            <p class="kicker" data-scr>Bab 5 · Balistik</p>
+                            <h2 class="scat">Lintas naik dari silo</h2>
+                            <p class="lead">
+                                LX-1 Lintas, rudal balistik rekaan bertingkat
+                                tiga. Ikuti dari silo sampai tepi antariksa,
+                                saat tiap tingkat melepaskan diri.
+                            </p>
+                            <ol class="steps">
+                                <li data-at="0">
+                                    <b>Silo dibuka</b
+                                    ><span
+                                        >Pintu baja bergeser. Uap dan asap
+                                        memenuhi lubang.</span
+                                    >
+                                </li>
+                                <li data-at=".1">
+                                    <b>Lepas landas</b
+                                    ><span
+                                        >Tingkat satu menyala dan mengangkat
+                                        wahana keluar dari tanah.</span
+                                    >
+                                </li>
+                                <li data-at=".31">
+                                    <b>Anatomi</b
+                                    ><span
+                                        >Tingkat satu, tingkat dua, tingkat
+                                        tiga, dan kerucut hidung.</span
+                                    >
+                                </li>
+                                <li data-at=".48">
+                                    <b>Pemisahan tingkat</b
+                                    ><span
+                                        >Tingkat habis dilepas satu per satu.
+                                        Serpihan berhamburan.</span
+                                    >
+                                </li>
+                                <li data-at=".72">
+                                    <b>Busur balistik</b
+                                    ><span
+                                        >Wahana meluncur membentuk lengkung di
+                                        atas bumi.</span
+                                    >
+                                </li>
+                                <li data-at=".86">
+                                    <b>Masuk kembali</b
+                                    ><span
+                                        >Ujung hidung memanas saat menembus
+                                        atmosfer.</span
+                                    >
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. nuklir -->
+            <section class="chapter" id="nuklir" data-name="Senjakala">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy right">
+                            <p class="kicker" data-scr>Bab 6 · Senjakala</p>
+                            <h2 class="scat">Senjakala</h2>
+                            <ol class="steps phases">
+                                <li data-at="0">
+                                    <b>Hitung mundur</b
+                                    ><span
+                                        >Layar menunggu. Tidak ada yang
+                                        bergerak.</span
+                                    >
+                                </li>
+                                <li data-at=".1">
+                                    <b>Silau</b
+                                    ><span>Layar memutih sesaat.</span>
+                                </li>
+                                <li data-at=".22">
+                                    <b>Bola api</b
+                                    ><span
+                                        >Bola cahaya mengembang dari titik
+                                        nol.</span
+                                    >
+                                </li>
+                                <li data-at=".36">
+                                    <b>Gelombang kejut</b
+                                    ><span
+                                        >Riak tekanan melaju di atas
+                                        tanah.</span
+                                    >
+                                </li>
+                                <li data-at=".55">
+                                    <b>Awan jamur</b
+                                    ><span>Kolom asap naik dan melebar.</span>
+                                </li>
+                                <li data-at=".88">
+                                    <b>Senyap</b
+                                    ><span
+                                        >Yang tersisa hanya debu dan
+                                        sunyi.</span
+                                    >
+                                </li>
+                            </ol>
+                            <p class="note">
+                                Ini animasi bergaya, bukan model efek nyata. Di
+                                dunia nyata, senjata nuklir membawa penderitaan
+                                manusia yang tidak bisa dilukiskan oleh animasi
+                                mana pun.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="marquee" aria-hidden="true">
+                <div class="stripe"></div>
+                <div class="band">
+                    <div class="track" data-dir="-1">
+                        ZONA LATIHAN // SEMUA UNIT REKAAN // OPERASI SENJAKALA
+                        // ZONA LATIHAN // SEMUA UNIT REKAAN // OPERASI
+                        SENJAKALA //&nbsp;
+                    </div>
+                </div>
+                <div class="band alt">
+                    <div class="track" data-dir="1">
+                        BERKAS TERBUKA // KLASIFIKASI: FIKSI // BERKAS TERBUKA
+                        // KLASIFIKASI: FIKSI // BERKAS TERBUKA // KLASIFIKASI:
+                        FIKSI //&nbsp;
+                    </div>
+                </div>
+                <div class="stripe"></div>
+            </div>
+
+            <!-- 7. berkas -->
+            <section class="chapter" id="berkas" data-name="Berkas">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy wide">
+                            <p class="kicker" data-scr>Arsip · Berkas unit</p>
+                            <h2 class="scat">Lima berkas, semuanya rekaan</h2>
+                            <p class="lead">
+                                Geser untuk membuka. Titik di tiap kartu diambil
+                                langsung dari permukaan model 3D. Angka
+                                penilaian hanya karangan untuk pertunjukan ini.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="cards" id="cards"></div>
+                    <div class="wrap">
+                        <div class="meter-bar"><i id="barFill"></i></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. hanggar -->
+            <section class="chapter" id="hanggar" data-name="Hanggar">
+                <div class="pin">
+                    <div class="drag" id="drag" aria-hidden="true"></div>
+                    <div class="wrap">
+                        <div class="copy">
+                            <p class="kicker" data-scr>Hanggar · Interaktif</p>
+                            <h2 class="scat">Pegang kendali</h2>
+                            <p class="lead">
+                                Pilih unit, ganti mode tampilan, urai rangkanya,
+                                lalu jalankan aksinya. Seret ke samping untuk
+                                memutar model.
+                            </p>
+                            <div class="panel">
+                                <div
+                                    class="chips"
+                                    id="units"
+                                    role="group"
+                                    aria-label="Unit"
+                                >
+                                    <button
+                                        type="button"
+                                        data-u="jet"
+                                        aria-pressed="true"
+                                    >
+                                        Jet
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="tank"
+                                        aria-pressed="false"
+                                    >
+                                        Tank
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="missile"
+                                        aria-pressed="false"
+                                    >
+                                        Rudal
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="sub"
+                                        aria-pressed="false"
+                                    >
+                                        Selam
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="icbm"
+                                        aria-pressed="false"
+                                    >
+                                        ICBM
+                                    </button>
+                                </div>
+                                <div
+                                    class="seg"
+                                    id="modes"
+                                    role="group"
+                                    aria-label="Mode tampilan"
+                                >
+                                    <button
+                                        type="button"
+                                        data-m="solid"
+                                        aria-pressed="true"
+                                    >
+                                        Nyata
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-m="holo"
+                                        aria-pressed="false"
+                                    >
+                                        Hologram
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-m="night"
+                                        aria-pressed="false"
+                                    >
+                                        Malam
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-m="thermal"
+                                        aria-pressed="false"
+                                    >
+                                        Termal
+                                    </button>
+                                </div>
+                                <label class="slider" for="urai"
+                                    ><span>Urai</span
+                                    ><input
+                                        id="urai"
+                                        type="range"
+                                        min="0"
+                                        max="100"
+                                        value="0"
+                                    /><output id="uraiOut">0%</output></label
+                                >
+                                <div class="act-row">
+                                    <button
+                                        class="btn primary mag"
+                                        id="act"
+                                        type="button"
+                                    >
+                                        Lepas rudal
+                                    </button>
+                                    <p class="unit-info" id="unitInfo"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 9. penutup -->
+            <section class="chapter" id="akhir" data-name="Selesai">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy mid">
+                            <p class="kicker" data-scr>Penutup</p>
+                            <h2 class="scat">Operasi selesai</h2>
+                            <p class="lead">
+                                Semua yang tampil di sini adalah animasi rekaan.
+                                Tidak ada unit, nama, atau angka yang nyata.
+                            </p>
+                            <div class="row">
+                                <a
+                                    class="btn primary mag"
+                                    href="#hero"
+                                    data-go="hero"
+                                    >Ulangi operasi</a
+                                >
+                                <a
+                                    class="btn mag"
+                                    href="#hanggar"
+                                    data-go="hanggar"
+                                    >Buka hanggar</a
+                                >
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div class="wrap">
+                <p>
+                    Operasi Senjakala adalah karya fiksi. Semua unit, nama, dan
+                    angka rekaan, bukan perlengkapan militer nyata.
+                </p>
+                <p>Vite dan WebGL2 tanpa library 3D.</p>
+            </div>
+        </footer>
+
+        <script type="module" src="/src/main.js"></script>
+    </body>
+</html>
+          <ol class="steps">
+                                <li data-at="0">
+                                    <b>Menyelam</b
+                                    ><span
+                                        >Garis air naik melewati layar. Cahaya
+                                        memudar ke biru gelap.</span
+                                    >
+                                </li>
+                                <li data-at=".22">
+                                    <b>Sonar aktif</b
+                                    ><span
+                                        >Cincin denyut menyebar dari lambung
+                                        kapal.</span
+                                    >
+                                </li>
+                                <li data-at=".5">
+                                    <b>Bongkar rangka</b
+                                    ><span
+                                        >Menara, baling-baling senyap, sirip
+                                        kemudi, dan palka peluncur.</span
+                                    >
+                                </li>
+                                <li data-at=".79">
+                                    <b>Palka terbuka</b
+                                    ><span
+                                        >Satu rudal kecil naik menembus air
+                                        bersama gelembung.</span
+                                    >
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. balistik -->
+            <section class="chapter" id="balistik" data-name="Balistik">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy">
+                            <p class="kicker" data-scr>Bab 5 · Balistik</p>
+                            <h2 class="scat">Lintas naik dari silo</h2>
+                            <p class="lead">
+                                LX-1 Lintas, rudal balistik rekaan bertingkat
+                                tiga. Ikuti dari silo sampai tepi antariksa,
+                                saat tiap tingkat melepaskan diri.
+                            </p>
+                            <ol class="steps">
+                                <li data-at="0">
+                                    <b>Silo dibuka</b
+                                    ><span
+                                        >Pintu baja bergeser. Uap dan asap
+                                        memenuhi lubang.</span
+                                    >
+                                </li>
+                                <li data-at=".1">
+                                    <b>Lepas landas</b
+                                    ><span
+                                        >Tingkat satu menyala dan mengangkat
+                                        wahana keluar dari tanah.</span
+                                    >
+                                </li>
+                                <li data-at=".31">
+                                    <b>Anatomi</b
+                                    ><span
+                                        >Tingkat satu, tingkat dua, tingkat
+                                        tiga, dan kerucut hidung.</span
+                                    >
+                                </li>
+                                <li data-at=".48">
+                                    <b>Pemisahan tingkat</b
+                                    ><span
+                                        >Tingkat habis dilepas satu per satu.
+                                        Serpihan berhamburan.</span
+                                    >
+                                </li>
+                                <li data-at=".72">
+                                    <b>Busur balistik</b
+                                    ><span
+                                        >Wahana meluncur membentuk lengkung di
+                                        atas bumi.</span
+                                    >
+                                </li>
+                                <li data-at=".86">
+                                    <b>Masuk kembali</b
+                                    ><span
+                                        >Ujung hidung memanas saat menembus
+                                        atmosfer.</span
+                                    >
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. nuklir -->
+            <section class="chapter" id="nuklir" data-name="Senjakala">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy right">
+                            <p class="kicker" data-scr>Bab 6 · Senjakala</p>
+                            <h2 class="scat">Senjakala</h2>
+                            <ol class="steps phases">
+                                <li data-at="0">
+                                    <b>Hitung mundur</b
+                                    ><span
+                                        >Layar menunggu. Tidak ada yang
+                                        bergerak.</span
+                                    >
+                                </li>
+                                <li data-at=".1">
+                                    <b>Silau</b
+                                    ><span>Layar memutih sesaat.</span>
+                                </li>
+                                <li data-at=".22">
+                                    <b>Bola api</b
+                                    ><span
+                                        >Bola cahaya mengembang dari titik
+                                        nol.</span
+                                    >
+                                </li>
+                                <li data-at=".36">
+                                    <b>Gelombang kejut</b
+                                    ><span
+                                        >Riak tekanan melaju di atas
+                                        tanah.</span
+                                    >
+                                </li>
+                                <li data-at=".55">
+                                    <b>Awan jamur</b
+                                    ><span>Kolom asap naik dan melebar.</span>
+                                </li>
+                                <li data-at=".88">
+                                    <b>Senyap</b
+                                    ><span
+                                        >Yang tersisa hanya debu dan
+                                        sunyi.</span
+                                    >
+                                </li>
+                            </ol>
+                            <p class="note">
+                                Ini animasi bergaya, bukan model efek nyata. Di
+                                dunia nyata, senjata nuklir membawa penderitaan
+                                manusia yang tidak bisa dilukiskan oleh animasi
+                                mana pun.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="marquee" aria-hidden="true">
+                <div class="stripe"></div>
+                <div class="band">
+                    <div class="track" data-dir="-1">
+                        ZONA LATIHAN // SEMUA UNIT REKAAN // OPERASI SENJAKALA
+                        // ZONA LATIHAN // SEMUA UNIT REKAAN // OPERASI
+                        SENJAKALA //&nbsp;
+                    </div>
+                </div>
+                <div class="band alt">
+                    <div class="track" data-dir="1">
+                        BERKAS TERBUKA // KLASIFIKASI: FIKSI // BERKAS TERBUKA
+                        // KLASIFIKASI: FIKSI // BERKAS TERBUKA // KLASIFIKASI:
+                        FIKSI //&nbsp;
+                    </div>
+                </div>
+                <div class="stripe"></div>
+            </div>
+
+            <!-- 7. berkas -->
+            <section class="chapter" id="berkas" data-name="Berkas">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy wide">
+                            <p class="kicker" data-scr>Arsip · Berkas unit</p>
+                            <h2 class="scat">Lima berkas, semuanya rekaan</h2>
+                            <p class="lead">
+                                Geser untuk membuka. Titik di tiap kartu diambil
+                                langsung dari permukaan model 3D. Angka
+                                penilaian hanya karangan untuk pertunjukan ini.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="cards" id="cards"></div>
+                    <div class="wrap">
+                        <div class="meter-bar"><i id="barFill"></i></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. hanggar -->
+            <section class="chapter" id="hanggar" data-name="Hanggar">
+                <div class="pin">
+                    <div class="drag" id="drag" aria-hidden="true"></div>
+                    <div class="wrap">
+                        <div class="copy">
+                            <p class="kicker" data-scr>Hanggar · Interaktif</p>
+                            <h2 class="scat">Pegang kendali</h2>
+                            <p class="lead">
+                                Pilih unit, ganti mode tampilan, urai rangkanya,
+                                lalu jalankan aksinya. Seret ke samping untuk
+                                memutar model.
+                            </p>
+                            <div class="panel">
+                                <div
+                                    class="chips"
+                                    id="units"
+                                    role="group"
+                                    aria-label="Unit"
+                                >
+                                    <button
+                                        type="button"
+                                        data-u="jet"
+                                        aria-pressed="true"
+                                    >
+                                        Jet
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="tank"
+                                        aria-pressed="false"
+                                    >
+                                        Tank
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="missile"
+                                        aria-pressed="false"
+                                    >
+                                        Rudal
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="sub"
+                                        aria-pressed="false"
+                                    >
+                                        Selam
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="icbm"
+                                        aria-pressed="false"
+                                    >
+                                        ICBM
+                                    </button>
+                                </div>
+                                <div
+                                    class="seg"
+                                    id="modes"
+                                    role="group"
+                                    aria-label="Mode tampilan"
+                                >
+                                    <button
+                                        type="button"
+                                        data-m="solid"
+                                        aria-pressed="true"
+                                    >
+                                        Nyata
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-m="holo"
+                                        aria-pressed="false"
+                                    >
+                                        Hologram
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-m="night"
+                                        aria-pressed="false"
+                                    >
+                                        Malam
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-m="thermal"
+                                        aria-pressed="false"
+                                    >
+                                        Termal
+                                    </button>
+                                </div>
+                                <label class="slider" for="urai"
+                                    ><span>Urai</span
+                                    ><input
+                                        id="urai"
+                                        type="range"
+                                        min="0"
+                                        max="100"
+                                        value="0"
+                                    /><output id="uraiOut">0%</output></label
+                                >
+                                <div class="act-row">
+                                    <button
+                                        class="btn primary mag"
+                                        id="act"
+                                        type="button"
+                                    >
+                                        Lepas rudal
+                                    </button>
+                                    <p class="unit-info" id="unitInfo"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 9. penutup -->
+            <section class="chapter" id="akhir" data-name="Selesai">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy mid">
+                            <p class="kicker" data-scr>Penutup</p>
+                            <h2 class="scat">Operasi selesai</h2>
+                            <p class="lead">
+                                Semua yang tampil di sini adalah animasi rekaan.
+                                Tidak ada unit, nama, atau angka yang nyata.
+                            </p>
+                            <div class="row">
+                                <a
+                                    class="btn primary mag"
+                                    href="#hero"
+                                    data-go="hero"
+                                    >Ulangi operasi</a
+                                >
+                                <a
+                                    class="btn mag"
+                                    href="#hanggar"
+                                    data-go="hanggar"
+                                    >Buka hanggar</a
+                                >
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div class="wrap">
+                <p>
+                    Operasi Senjakala adalah karya fiksi. Semua unit, nama, dan
+                    angka rekaan, bukan perlengkapan militer nyata.
+                </p>
+                <p>Vite dan WebGL2 tanpa library 3D.</p>
+            </div>
+        </footer>
+
+        <script type="module" src="/src/main.js"></script>
+    </body>
+</html>
+          <ol class="steps">
+                                <li data-at="0">
+                                    <b>Menyelam</b
+                                    ><span
+                                        >Garis air naik melewati layar. Cahaya
+                                        memudar ke biru gelap.</span
+                                    >
+                                </li>
+                                <li data-at=".22">
+                                    <b>Sonar aktif</b
+                                    ><span
+                                        >Cincin denyut menyebar dari lambung
+                                        kapal.</span
+                                    >
+                                </li>
+                                <li data-at=".5">
+                                    <b>Bongkar rangka</b
+                                    ><span
+                                        >Menara, baling-baling senyap, sirip
+                                        kemudi, dan palka peluncur.</span
+                                    >
+                                </li>
+                                <li data-at=".79">
+                                    <b>Palka terbuka</b
+                                    ><span
+                                        >Satu rudal kecil naik menembus air
+                                        bersama gelembung.</span
+                                    >
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. balistik -->
+            <section class="chapter" id="balistik" data-name="Balistik">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy">
+                            <p class="kicker" data-scr>Bab 5 · Balistik</p>
+                            <h2 class="scat">Lintas naik dari silo</h2>
+                            <p class="lead">
+                                LX-1 Lintas, rudal balistik rekaan bertingkat
+                                tiga. Ikuti dari silo sampai tepi antariksa,
+                                saat tiap tingkat melepaskan diri.
+                            </p>
+                            <ol class="steps">
+                                <li data-at="0">
+                                    <b>Silo dibuka</b
+                                    ><span
+                                        >Pintu baja bergeser. Uap dan asap
+                                        memenuhi lubang.</span
+                                    >
+                                </li>
+                                <li data-at=".1">
+                                    <b>Lepas landas</b
+                                    ><span
+                                        >Tingkat satu menyala dan mengangkat
+                                        wahana keluar dari tanah.</span
+                                    >
+                                </li>
+                                <li data-at=".31">
+                                    <b>Anatomi</b
+                                    ><span
+                                        >Tingkat satu, tingkat dua, tingkat
+                                        tiga, dan kerucut hidung.</span
+                                    >
+                                </li>
+                                <li data-at=".48">
+                                    <b>Pemisahan tingkat</b
+                                    ><span
+                                        >Tingkat habis dilepas satu per satu.
+                                        Serpihan berhamburan.</span
+                                    >
+                                </li>
+                                <li data-at=".72">
+                                    <b>Busur balistik</b
+                                    ><span
+                                        >Wahana meluncur membentuk lengkung di
+                                        atas bumi.</span
+                                    >
+                                </li>
+                                <li data-at=".86">
+                                    <b>Masuk kembali</b
+                                    ><span
+                                        >Ujung hidung memanas saat menembus
+                                        atmosfer.</span
+                                    >
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. nuklir -->
+            <section class="chapter" id="nuklir" data-name="Senjakala">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy right">
+                            <p class="kicker" data-scr>Bab 6 · Senjakala</p>
+                            <h2 class="scat">Senjakala</h2>
+                            <ol class="steps phases">
+                                <li data-at="0">
+                                    <b>Hitung mundur</b
+                                    ><span
+                                        >Layar menunggu. Tidak ada yang
+                                        bergerak.</span
+                                    >
+                                </li>
+                                <li data-at=".1">
+                                    <b>Silau</b
+                                    ><span>Layar memutih sesaat.</span>
+                                </li>
+                                <li data-at=".22">
+                                    <b>Bola api</b
+                                    ><span
+                                        >Bola cahaya mengembang dari titik
+                                        nol.</span
+                                    >
+                                </li>
+                                <li data-at=".36">
+                                    <b>Gelombang kejut</b
+                                    ><span
+                                        >Riak tekanan melaju di atas
+                                        tanah.</span
+                                    >
+                                </li>
+                                <li data-at=".55">
+                                    <b>Awan jamur</b
+                                    ><span>Kolom asap naik dan melebar.</span>
+                                </li>
+                                <li data-at=".88">
+                                    <b>Senyap</b
+                                    ><span
+                                        >Yang tersisa hanya debu dan
+                                        sunyi.</span
+                                    >
+                                </li>
+                            </ol>
+                            <p class="note">
+                                Ini animasi bergaya, bukan model efek nyata. Di
+                                dunia nyata, senjata nuklir membawa penderitaan
+                                manusia yang tidak bisa dilukiskan oleh animasi
+                                mana pun.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="marquee" aria-hidden="true">
+                <div class="stripe"></div>
+                <div class="band">
+                    <div class="track" data-dir="-1">
+                        ZONA LATIHAN // SEMUA UNIT REKAAN // OPERASI SENJAKALA
+                        // ZONA LATIHAN // SEMUA UNIT REKAAN // OPERASI
+                        SENJAKALA //&nbsp;
+                    </div>
+                </div>
+                <div class="band alt">
+                    <div class="track" data-dir="1">
+                        BERKAS TERBUKA // KLASIFIKASI: FIKSI // BERKAS TERBUKA
+                        // KLASIFIKASI: FIKSI // BERKAS TERBUKA // KLASIFIKASI:
+                        FIKSI //&nbsp;
+                    </div>
+                </div>
+                <div class="stripe"></div>
+            </div>
+
+            <!-- 7. berkas -->
+            <section class="chapter" id="berkas" data-name="Berkas">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy wide">
+                            <p class="kicker" data-scr>Arsip · Berkas unit</p>
+                            <h2 class="scat">Lima berkas, semuanya rekaan</h2>
+                            <p class="lead">
+                                Geser untuk membuka. Titik di tiap kartu diambil
+                                langsung dari permukaan model 3D. Angka
+                                penilaian hanya karangan untuk pertunjukan ini.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="cards" id="cards"></div>
+                    <div class="wrap">
+                        <div class="meter-bar"><i id="barFill"></i></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. hanggar -->
+            <section class="chapter" id="hanggar" data-name="Hanggar">
+                <div class="pin">
+                    <div class="drag" id="drag" aria-hidden="true"></div>
+                    <div class="wrap">
+                        <div class="copy">
+                            <p class="kicker" data-scr>Hanggar · Interaktif</p>
+                            <h2 class="scat">Pegang kendali</h2>
+                            <p class="lead">
+                                Pilih unit, ganti mode tampilan, urai rangkanya,
+                                lalu jalankan aksinya. Seret ke samping untuk
+                                memutar model.
+                            </p>
+                            <div class="panel">
+                                <div
+                                    class="chips"
+                                    id="units"
+                                    role="group"
+                                    aria-label="Unit"
+                                >
+                                    <button
+                                        type="button"
+                                        data-u="jet"
+                                        aria-pressed="true"
+                                    >
+                                        Jet
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="tank"
+                                        aria-pressed="false"
+                                    >
+                                        Tank
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="missile"
+                                        aria-pressed="false"
+                                    >
+                                        Rudal
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="sub"
+                                        aria-pressed="false"
+                                    >
+                                        Selam
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-u="icbm"
+                                        aria-pressed="false"
+                                    >
+                                        ICBM
+                                    </button>
+                                </div>
+                                <div
+                                    class="seg"
+                                    id="modes"
+                                    role="group"
+                                    aria-label="Mode tampilan"
+                                >
+                                    <button
+                                        type="button"
+                                        data-m="solid"
+                                        aria-pressed="true"
+                                    >
+                                        Nyata
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-m="holo"
+                                        aria-pressed="false"
+                                    >
+                                        Hologram
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-m="night"
+                                        aria-pressed="false"
+                                    >
+                                        Malam
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-m="thermal"
+                                        aria-pressed="false"
+                                    >
+                                        Termal
+                                    </button>
+                                </div>
+                                <label class="slider" for="urai"
+                                    ><span>Urai</span
+                                    ><input
+                                        id="urai"
+                                        type="range"
+                                        min="0"
+                                        max="100"
+                                        value="0"
+                                    /><output id="uraiOut">0%</output></label
+                                >
+                                <div class="act-row">
+                                    <button
+                                        class="btn primary mag"
+                                        id="act"
+                                        type="button"
+                                    >
+                                        Lepas rudal
+                                    </button>
+                                    <p class="unit-info" id="unitInfo"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 9. penutup -->
+            <section class="chapter" id="akhir" data-name="Selesai">
+                <div class="pin">
+                    <div class="wrap">
+                        <div class="copy mid">
+                            <p class="kicker" data-scr>Penutup</p>
+                            <h2 class="scat">Operasi selesai</h2>
+                            <p class="lead">
+                                Semua yang tampil di sini adalah animasi rekaan.
+                                Tidak ada unit, nama, atau angka yang nyata.
+                            </p>
+                            <div class="row">
+                                <a
+                                    class="btn primary mag"
+                                    href="#hero"
+                                    data-go="hero"
+                                    >Ulangi operasi</a
+                                >
+                                <a
+                                    class="btn mag"
+                                    href="#hanggar"
+                                    data-go="hanggar"
+                                    >Buka hanggar</a
+                                >
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div class="wrap">
+                <p>
+                    Operasi Senjakala adalah karya fiksi. Semua unit, nama, dan
+                    angka rekaan, bukan perlengkapan militer nyata.
+                </p>
+                <p>Vite dan WebGL2 tanpa library 3D.</p>
+            </div>
+        </footer>
+
+        <script type="module" src="/src/main.js"></script>
+    </body>
+</html>
