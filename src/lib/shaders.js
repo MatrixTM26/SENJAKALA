@@ -1,5 +1,5 @@
 /* Semua shader GLSL ES 3.0 */
-import { TREAD } from "../models/tank.js";
+import { TREAD } from '../models/tank.js';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -25,10 +25,7 @@ float hash(float n){ return fract(sin(n*91.3458)*47453.5453); }
 const num = v => v.toFixed(4);
 
 /* ---------- kendaraan ---------- */
-export const MODEL_VS =
-    HEAD +
-    ROT +
-    `
+export const MODEL_VS = HEAD + ROT + `
 layout(location=0) in vec3 aPos;   layout(location=1) in vec3 aNorm;
 layout(location=2) in vec3 aColor; layout(location=3) in vec3 aCent;
 layout(location=4) in vec3 aPivot; layout(location=5) in vec3 aExp;
@@ -91,10 +88,7 @@ void main(){
   gl_Position = uVP*w;
 }`;
 
-export const MODEL_FS =
-    HEAD +
-    NOISE +
-    `
+export const MODEL_FS = HEAD + NOISE + `
 in vec3 vW, vN, vColor, vBary, vL;
 in float vMat, vGroup, vShat;
 uniform vec3 uEye, uAccent, uSun, uSunCol, uSky, uGnd, uScanAxis;
@@ -143,19 +137,14 @@ void main(){
 }`;
 
 /* ---------- latar lingkungan ---------- */
-export const QUAD_VS =
-    HEAD +
-    `
+export const QUAD_VS = HEAD + `
 out vec2 vUv;
 void main(){
   vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2);
   vUv = p; gl_Position = vec4(p*2.0-1.0, 0.0, 1.0);
 }`;
 
-export const SKY_FS =
-    HEAD +
-    NOISE +
-    `
+export const SKY_FS = HEAD + NOISE + `
 in vec2 vUv;
 uniform mat4 uInvVP;
 uniform vec3 uEye;
@@ -279,10 +268,7 @@ void main(){
 }`;
 
 /* ---------- tanah / meja radar ---------- */
-export const GROUND_VS =
-    HEAD +
-    NOISE +
-    `
+export const GROUND_VS = HEAD + NOISE + `
 layout(location=0) in vec2 aXZ;
 uniform mat4 uVP;
 uniform float uY, uAmp, uScroll, uSize;
@@ -296,10 +282,7 @@ void main(){
   vW = vec3(xz.x, uY + h, xz.y);
   gl_Position = uVP*vec4(vW,1.0);
 }`;
-export const GROUND_FS =
-    HEAD +
-    NOISE +
-    `
+export const GROUND_FS = HEAD + NOISE + `
 in vec3 vW; in float vH;
 uniform vec3 uBase, uLine, uFog;
 uniform float uFill, uPolar, uAlpha, uTime, uScroll, uShockR, uShockI, uGrid, uSize, uHole, uContour;
@@ -337,9 +320,7 @@ void main(){
 }`;
 
 /* ---------- garis: cincin sonar, kunci sasaran, lintasan balistik ---------- */
-export const LINE_VS =
-    HEAD +
-    `
+export const LINE_VS = HEAD + `
 layout(location=0) in float aT;
 uniform mat4 uVP;
 uniform vec3 uFrom, uTo;
@@ -354,9 +335,7 @@ void main(){
   vT = aT;
   gl_Position = uVP*vec4(p,1.0);
 }`;
-export const LINE_FS =
-    HEAD +
-    `
+export const LINE_FS = HEAD + `
 in float vT; uniform vec4 uColor; uniform float uDash, uTime; out vec4 o;
 void main(){
   float d = uDash > 0.0 ? step(0.45, fract(vT*uDash - uTime*1.5)) : 1.0;
@@ -364,9 +343,7 @@ void main(){
 }`;
 
 /* ---------- pemancar partikel: api, asap, debu, gelembung ---------- */
-export const EMIT_VS =
-    HEAD +
-    `
+export const EMIT_VS = HEAD + `
 layout(location=0) in vec4 aSeed;
 uniform mat4 uVP;
 uniform vec3 uOrigin, uDir, uGrav, uBox, uC0, uC1, uC2;
@@ -387,9 +364,7 @@ void main(){
   if (one && uOne <= 0.001) a = 0.0;
   vCol = vec4(c*a, a*uSmoke);
 }`;
-export const EMIT_FS =
-    HEAD +
-    `
+export const EMIT_FS = HEAD + `
 in vec4 vCol; out vec4 o;
 void main(){
   vec2 q = gl_PointCoord*2.0 - 1.0;
@@ -400,10 +375,7 @@ void main(){
 }`;
 
 /* ---------- kawanan partikel untuk transisi bentuk ---------- */
-export const SWARM_VS =
-    HEAD +
-    ROT +
-    `
+export const SWARM_VS = HEAD + ROT + `
 layout(location=0) in vec3 p0; layout(location=1) in vec3 p1;
 layout(location=2) in vec3 p2; layout(location=3) in vec3 p3;
 layout(location=4) in vec3 p4; layout(location=5) in vec3 p5;
@@ -445,10 +417,7 @@ void main(){
 }`;
 
 /* ---------- awan jamur volumetrik ---------- */
-export const CLOUD_FS =
-    HEAD +
-    NOISE +
-    `
+export const CLOUD_FS = HEAD + NOISE + `
 in vec2 vUv;
 uniform mat4 uInvVP;
 uniform vec3 uEye;
@@ -515,25 +484,19 @@ void main(){
   o = vec4(acc, alpha);
 }`;
 
-export const BLIT_FS =
-    HEAD +
-    `
+export const BLIT_FS = HEAD + `
 in vec2 vUv; uniform sampler2D uTex; uniform float uAlpha; out vec4 o;
 void main(){ o = texture(uTex, vUv)*uAlpha; }`;
 
 /* ---------- pasca-proses ---------- */
-export const BRIGHT_FS =
-    HEAD +
-    `
+export const BRIGHT_FS = HEAD + `
 in vec2 vUv; uniform sampler2D uTex; out vec4 o;
 void main(){
   vec3 c = texture(uTex, vUv).rgb;
   float l = max(c.r, max(c.g, c.b));
   o = vec4(c * smoothstep(0.6, 1.05, l), 1.0);
 }`;
-export const BLUR_FS =
-    HEAD +
-    `
+export const BLUR_FS = HEAD + `
 in vec2 vUv; uniform sampler2D uTex; uniform vec2 uDir; out vec4 o;
 void main(){
   vec3 c = texture(uTex, vUv).rgb * 0.227;
@@ -541,9 +504,7 @@ void main(){
   c += (texture(uTex, vUv+uDir*3.231).rgb + texture(uTex, vUv-uDir*3.231).rgb) * 0.070;
   o = vec4(c, 1.0);
 }`;
-export const COMP_FS =
-    HEAD +
-    `
+export const COMP_FS = HEAD + `
 in vec2 vUv;
 uniform sampler2D uScene, uBloom;
 uniform float uTime, uAb, uFlash, uShock, uGlitch, uAspect, uWater, uWaterA;
