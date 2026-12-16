@@ -64,7 +64,7 @@ function boot() {
 
   /* judul terpecah */
   const heroChars = $$('#heroTitle .line').flatMap(splitChars);
-  $('#heroTitle').setAttribute('aria-label', 'Operasi Senjakala');
+  $('#heroTitle').setAttribute('aria-label', 'Operasi Ironveil');
   const heroScatter = scatter(heroChars, 5);
   const headScatter = {};
   $$('.scat').forEach((h, i) => { headScatter[h.closest('.chapter').id] = scatter(splitChars(h), 20 + i); });
@@ -139,7 +139,7 @@ function boot() {
       renderer.resize(Math.round(vw * dpr), Math.round(vh * dpr));
       $('#leaders').setAttribute('viewBox', `0 0 ${vw} ${vh}`);
       const mode = narrow ? 'tall' : 'wide';
-      if (mode !== textMode) { textMode = mode; renderer.setText(narrow ? ['SENJA', 'KALA'] : ['SENJAKALA']); }
+      if (mode !== textMode) { textMode = mode; renderer.setText(narrow ? ['IRON', 'VEIL'] : ['IRONVEIL']); }
     }
   }
   const prog = (id, y) => { const m = metrics[id]; return m.span ? clamp((y - m.top) / m.span) : 0; };
