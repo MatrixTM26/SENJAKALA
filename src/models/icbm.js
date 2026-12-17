@@ -1,18 +1,18 @@
-/* Rudal balistik antarbenua rekaan "LX-1 Lintas". Tegak sepanjang +Y. */
+/* Rudal balistik antarbenua rekaan "LX-1 Lintas" (bukan tiruan jenis nyata). Tegak sepanjang +Y. */
 import { createMesh, MAT, ANIM } from '../lib/mesh.js';
 
-const WHITE = [.74,.76,.78], BLACK = [.05,.05,.06], GREY = [.45,.48,.52], RED = [.72,.09,.05], METAL = [.32,.29,.27];
+const WHITE = [.7,.72,.72], BLACK = [.07,.07,.08], GREY = [.5,.52,.54], RED = [.32,.34,.35], METAL = [.32,.29,.27];
 
 export function buildICBM() {
   const m = createMesh(59);
   const tube = (y0, y1, r0, r1, segs = 32) => m.cyl([0,y0,0], [0,y1,0], r0, r1, segs);
-  const checker = p => (p[1] > -2.05 && p[1] < -1.35 && (p[0] > 0) !== (p[2] > 0) !== (p[1] > -1.7)) ? BLACK : WHITE;
+  const checker = p => (p[1] > -1.85 && p[1] < -1.55) ? GREY : WHITE;
 
   /* tingkat 1 */
   const S1 = { anim: ANIM.STAGE1, exp: [0,-1.5,0], group: 1 };
   m.part({ paint: checker, ...S1 });
   /* dipotong per pita supaya pola kotak-kotak tajam */
-  [-3.7,-2.75,-2.05,-1.7,-1.35,-.7].reduce((a, b) => { tube(a, b, .58, .58); return b; });
+  [-3.7,-2.75,-1.85,-1.55,-.7].reduce((a, b) => { tube(a, b, .58, .58); return b; });
   m.part({ color: BLACK, ...S1 });
   tube(-.7, -.45, .585, .51);
   tube(-3.78, -3.7, .6, .6);
@@ -24,6 +24,9 @@ export function buildICBM() {
     m.part({ color: GREY, ...S1 });
     m.plate([P(.56,-2.95), P(1.02,-3.6), P(1.02,-3.82), P(.56,-3.75)], .05);
   }
+
+  m.part({ color: GREY, ...S1 });
+  for (const a of [Math.PI/4, Math.PI*5/4]) m.box([Math.cos(a)*.595, -2.2, Math.sin(a)*.595], [.05,3.0,.05]);
 
   /* tingkat 2 */
   const S2 = { anim: ANIM.STAGE2, exp: [0,-.35,0], group: 2 };

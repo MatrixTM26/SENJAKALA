@@ -122,7 +122,44 @@ export function createMesh(seed = 1) {
       });
     }));
   }
+  /* kotak berputar bebas: rot = [rx, ry, rz], urutan Rx lalu Ry lalu Rz */
+  function obox([cx, cy, cz], [sx, sy, sz], [rx = 0, ry = 0, rz = 0] = []) {
+    const cxr = Math.cos(rx), sxr = Math.sin(rx), cyr = Math.cos(ry), syr = Math.sin(ry), czr = Math.cos(rz), szr = Math.sin(rz);
+    const P = (i, j, k) => {
+      let x = i*sx/2, y = j*sy/2, z = k*sz/2;
+      [y, z] = [y*cxr - z*sxr, y*sxr + z*cxr];
+      [x, z] = [x*cyr + z*syr, -x*syr + z*cyr];
+      [x, y] = [x*czr - y*szr, x*szr + y*czr];
+      return [cx + x, cy + y, cz + z];
+    };
+    quad(P(1,-1,-1), P(1,1,-1), P(1,1,1), P(1,-1,1));
+    quad(P(-1,-1,1), P(-1,1,1), P(-1,1,-1), P(-1,-1,-1));
+    quad(P(-1,1,-1), P(-1,1,1), P(1,1,1), P(1,1,-1));
+    quad(P(-1,-1,1), P(-1,-1,-1), P(1,-1,-1), P(1,-1,1));
+    quad(P(-1,-1,1), P(1,-1,1), P(1,1,1), P(-1,1,1));
+    quad(P(1,-1,-1), P(-1,-1,-1), P(-1,1,-1), P(1,1,-1));
+  }
   const finish = () => ({ data: new Float32Array(data), count: data.length / STRIDE });
 
-  return { part, tri, quad, surface, loft, lathe, cyl, plate, frustum, box, sphere, finish };
+  return { part, tri, quad, surface, loft, lathe, cyl, plate, frustum, box, obox, sphere, finish };
+}
+
+/* pembungkus skala: tulis model dalam meter nyata, hasilnya diskalakan sebesar k.
+   Hanya geometri yang diskalakan; pivot, urai (exp) dan warna tetap apa adanya. */
+export function scaled(m, k) {
+  const P = p => p.map(v => v * k), A = a => a.map(P);
+  return {
+    part: m.part, finish: m.finish,
+    tri: (p, n, h) => m.tri(A(p), n, h),
+    quad: (a, b, c, d, n) => m.quad(P(a), P(b), P(c), P(d), n),
+    surface: (rings, closed) => m.surface(rings.map(A), closed),
+    loft: (secs, segs, e) => m.loft(secs.map(s => s.map(v => v * k)), segs, e),
+    lathe: (prof, segs, axis, c = [0,0,0], from, to) => m.lathe(prof.map(([a, r]) => [a * k, r * k]), segs, axis, P(c), from, to),
+    cyl: (a, b, r0, r1 = r0, segs, caps) => m.cyl(P(a), P(b), r0 * k, r1 * k, segs, caps),
+    plate: (pts, t) => m.plate(A(pts), t * k),
+    frustum: (a, b) => m.frustum(A(a), A(b)),
+    box: (c, s, rz) => m.box(P(c), P(s), rz),
+    obox: (c, s, r) => m.obox(P(c), P(s), r),
+    sphere: (c, rx, ry, rz, segs, rows, yMin) => m.sphere(P(c), rx * k, ry * k, rz * k, segs, rows, yMin)
+  };
 }

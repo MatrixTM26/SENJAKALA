@@ -2,8 +2,10 @@
    blend() merangkai dua bab: kendaraan lama pecah, kawanan titik berubah bentuk, kendaraan baru dipindai. */
 import { clamp, lerp, smooth, seg, bump, M4 } from './lib/math.js';
 import { HATCHES } from './models/submarine.js';
-import { MUZZLE, TURRET_PIVOT } from './models/tank.js';
+import { MUZZLE, TURRET_PIVOT, TREAD_PERIMETER, WHEEL_R } from './models/tank.js';
+import { NOZZLE, WINGTIP, STORES, STORE_TAIL } from './models/jet.js';
 
+export const ACCENT = '#b6f36a';
 export const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const fmtID = new Intl.NumberFormat('id-ID');
 const num = (v, d = 0) => d ? v.toFixed(d).replace('.', ',') : fmtID.format(Math.round(v));
@@ -74,7 +76,7 @@ function flame(m, local, dir, o) {
 
 /* ---------------- 0. pengarahan: meja hologram ---------------- */
 function hero(p, ctx) {
-  const t = ctx.time, s = base(0, '#b6f36a'), holo = { holo: 1 };
+  const t = ctx.time, s = base(0, ACCENT), holo = { holo: 1 };
   s.cam = { ...CAM, yaw: .3 + Math.sin(t*.17)*.3, pitch: .5, dist: 19, ty: -.2, side: 1, my: .42 };
   s.main = 'jet';
   s.actors = [
@@ -97,7 +99,7 @@ const udaraCam = track([
   [.86, { yaw: -1.12, pitch: .2, dist: 15 }], [1, { yaw: -1.2, pitch: .17, dist: 17 }]
 ]);
 function udara(p, ctx) {
-  const t = ctx.time, s = base(1, '#7fd8ff');
+  const t = ctx.time, s = base(1, ACCENT);
   s.cam = udaraCam(p);
   const roll = Math.PI*2*seg(p, .2, .42) + Math.sin(t*.7)*.06;
   const explode = seg(p, .5, .58) - seg(p, .72, .8), store = clamp((p - .84) / .16);
@@ -105,13 +107,13 @@ function udara(p, ctx) {
   s.actors = [a]; s.main = 'jet';
   const m = matrixOf(a), ex = smooth(explode), burner = (.45 + .55*seg(p, .13, .24)) * (1 - explode*.85);
   for (const side of [1, -1]) {
-    s.emitters.push(flame(m, [-3.72 - 1.6*ex, 0, side*(.36 + .25*ex)], [-1,0,0], { speed: 11, spread: .22, life: .2, s0: .5, s1: .1, count: 260, amt: burner }));
-    s.emitters.push(flame(m, [-2.3, -.02, side*(3.42 + 1.7*ex)], [-1,0,0], { speed: 17, spread: .03, life: .9, s0: .09, s1: .2, count: 200, amt: .28*(1 - explode),
+    s.emitters.push(flame(m, [NOZZLE[0] - 1.6*ex, 0, side*(NOZZLE[2] + .25*ex)], [-1,0,0], { speed: 11, spread: .22, life: .2, s0: .5, s1: .1, count: 260, amt: burner }));
+    s.emitters.push(flame(m, [WINGTIP[0], 0, side*(WINGTIP[2] + 1.7*ex)], [-1,0,0], { speed: 17, spread: .03, life: .9, s0: .09, s1: .2, count: 200, amt: .28*(1 - explode),
       c0: [.9,.95,1], c1: [.6,.7,.85], c2: [.3,.4,.6] }));
-    for (const [k, z] of [[0, 1.65], [1, 2.4]]) {
+    for (const [k, z] of STORES) {
       const q = clamp(store*1.5 - k*.28);
       if (q <= .02) continue;
-      const at = [-1.6 + q*q*24, -.24 - Math.min(q*6, 1)*.3, side*z];
+      const at = [STORE_TAIL[0] + q*q*24, STORE_TAIL[1] - Math.min(q*6, 1)*.3, side*z];
       s.emitters.push(flame(m, at, [-1,0,0], { speed: 7, spread: .18, life: .18, s0: .45, s1: .1, count: 90 }));
       s.emitters.push(flame(m, at, [-1,0,0], { speed: 9, spread: .25, life: .9, s0: .15, s1: .8, count: 150, amt: .4*clamp(q*4), smoke: .5,
         c0: [.85,.82,.82], c1: [.55,.55,.62], c2: [.25,.28,.38] }));
@@ -152,20 +154,20 @@ function cannon(s, a, f) {
   return recoil;
 }
 function darat(p, ctx) {
-  const s = base(2, '#ffab4a'), odo = ctx.odo;
+  const s = base(2, ACCENT), odo = ctx.odo;
   s.cam = daratCam(p);
   const speed = 1 - seg(p, .3, .36)*(1 - seg(p, .6, .66));
   const explode = seg(p, .36, .44) - seg(p, .54, .62);
-  const a = actor('tank', [0, -1.4 + Math.sin(ctx.time*13)*.008*speed, 0], [0, Math.sin(odo*1.7)*.006*speed, 0], 1,
-    { explode, turret: -.6*seg(p, .63, .73), wheel: odo/.42, tread: -odo/13.32 });
+  const a = actor('tank', [0, -1.41 + Math.sin(ctx.time*13)*.008*speed, 0], [0, Math.sin(odo*1.7)*.006*speed, 0], 1,
+    { explode, turret: -.6*seg(p, .63, .73), wheel: odo/WHEEL_R, tread: -odo/TREAD_PERIMETER });
   s.actors = [a]; s.main = 'tank'; s.speed = speed;
   const m = matrixOf(a);
   for (const side of [1, -1]) {
-    s.emitters.push(emit({ o: M4.apply(m, [-2.9,.1,side*1.4]), d: M4.dir(m, [-1,.22,0]), speed: 3.4, spread: .6, life: 1.6, s0: .3, s1: 1.9, count: 130,
+    s.emitters.push(emit({ o: M4.apply(m, [-2.45,.1,side*1.15]), d: M4.dir(m, [-1,.22,0]), speed: 3.4, spread: .6, life: 1.6, s0: .3, s1: 1.9, count: 130,
       amt: .5*speed*(1 - explode), smoke: .6, c0: [.62,.43,.25], c1: [.44,.29,.18], c2: [.2,.13,.1] }));
-    s.emitters.push(emit({ o: M4.apply(m, [-3.25,1.0,side*.55]), d: M4.dir(m, [-1,.6,0]), speed: 1.4, spread: .35, life: 1.3, s0: .15, s1: .9, count: 50,
-      amt: .5*(1 - explode), smoke: .8, c0: [.2,.17,.15], c1: [.13,.12,.12], c2: [.08,.08,.08] }));
   }
+  s.emitters.push(emit({ o: M4.apply(m, [-2.6,1.45,-.68]), d: M4.dir(m, [-.6,1,0]), speed: 1.5, spread: .3, life: 1.3, s0: .15, s1: .9, count: 70,
+    amt: .6*(1 - explode), smoke: .8, c0: [.2,.17,.15], c1: [.13,.12,.12], c2: [.08,.08,.08] }));
   cannon(s, a, (p - .77) / .16);
   s.ground = ground({ y: -1.42, amp: 2.6, scroll: odo, size: 34, base: [.2,.115,.062], line: [.5,.3,.13], fog: [.3,.16,.11], grid: .25, contour: .3 });
   anatomy(ctx, s, a, p, .42, .56);
@@ -183,7 +185,7 @@ const rudalCam = track([
 ]);
 const TARGET = [15.5, 0, 0];
 function rudal(p, ctx) {
-  const t = ctx.time, s = base(3, '#ff5f42');
+  const t = ctx.time, s = base(3, ACCENT);
   s.cam = rudalCam(p);
   const lift = seg(p, 0, .18), explode = seg(p, .5, .57) - seg(p, .65, .72);
   const run = clamp((p - .76) / .15), hit = clamp((p - .91) / .085);
@@ -209,7 +211,7 @@ function rudal(p, ctx) {
     s.emitters.push(emit({ o: TARGET, one: hit, life: 1, spread: 20, s0: .25, s1: .06, count: 260, grav: [0,-5,0] }));
     s.fx.flash = bump(hit, 0, .4)*.7; s.fx.shock = hit; s.shake = (1 - hit)*.25; s.fx.ab = (1 - hit)*2;
   }
-  s.ground = ground({ y: -8, amp: 3.4, scroll: ctx.odo, size: 44, base: [.018,.022,.048], line: [.55,.14,.13], fog: [.06,.055,.11], grid: .22, contour: .85 });
+  s.ground = ground({ y: -8, amp: 3.4, scroll: ctx.odo, size: 44, base: [.018,.022,.048], line: [.3,.34,.4], fog: [.06,.055,.11], grid: .22, contour: .85 });
   const mach = .6 + seg(p, .02, .3)*2.2 + seg(p, .76, .9)*.9;
   s.hud = [['JARAK SASARAN', num(Math.max(0, 1 - p/.91)*18000) + ' m'], ['KECEPATAN', 'MACH ' + num(mach, 1)]];
   s.speed = 4; s.travel = 8 + seg(p, .76, .9)*10; s.audio = [1700, .15*power + .03, 110];
@@ -236,7 +238,7 @@ function ocean(s, ctx, strength) {
     c0: [.55,.9,.95], c1: [.4,.75,.85], c2: [.3,.6,.75] }));
 }
 function laut(p, ctx) {
-  const t = ctx.time, s = base(4, '#2ff0cc');
+  const t = ctx.time, s = base(4, ACCENT);
   s.cam = lautCam(p);
   const explode = seg(p, .52, .6) - seg(p, .68, .76), hatch = seg(p, .79, .84);
   const a = actor('sub', [0, Math.sin(t*.6)*.12, 0], [0, Math.sin(p*Math.PI*2)*.04, Math.sin(t*.4)*.025], 1, { explode, hatch, prop: ctx.spin });
@@ -249,7 +251,7 @@ function laut(p, ctx) {
   if (sonar > 0) {
     for (let k = 0; k < 4; k++) {
       const q = (t*.32 + k/4) % 1;
-      s.lines.push({ mode: 0, from: [0,0,0], radius: q*15, color: [...hex('#2ff0cc'), (1 - q)*sonar] });
+      s.lines.push({ mode: 0, from: [0,0,0], radius: q*15, color: [...hex(ACCENT), (1 - q)*sonar] });
     }
     s.ping = true;
   }
@@ -269,7 +271,7 @@ const balCam = track([
   [.9, { yaw: .15, pitch: .2, dist: 18 }], [1, { yaw: .25, pitch: .1, dist: 12.5, side: .5 }]
 ]);
 function balistik(p, ctx) {
-  const s = base(5, '#bda8ff');
+  const s = base(5, ACCENT);
   s.cam = balCam(p);
   const rise = seg(p, .1, .27), ignite = seg(p, .08, .11), away = seg(p, .25, .45);
   const stage1 = seg(p, .5, .63), stage2 = seg(p, .66, .79), explode = seg(p, .33, .38) - seg(p, .44, .49);
@@ -282,7 +284,7 @@ function balistik(p, ctx) {
 
   if (away < .99) {
     s.actors.push(actor('silo', [0, gy, 0], [0,0,0], 1, { door: seg(p, .025, .095) }));
-    s.ground = ground({ y: gy + .02, amp: 1.7, size: 30, base: [.055,.052,.065], line: [.26,.2,.42], fog: [.08,.065,.13], grid: .35, hole: 1.2, alpha: 1 - seg(p, .36, .45) });
+    s.ground = ground({ y: gy + .02, amp: 1.7, size: 30, base: [.055,.052,.065], line: [.28,.3,.34], fog: [.08,.065,.13], grid: .35, hole: 1.2, alpha: 1 - seg(p, .36, .45) });
     const billow = seg(p, .085, .13)*(1 - seg(p, .3, .4));
     s.emitters.push(emit({ o: [0, gy + .2, 0], spread: 5.5, life: 2.2, s0: .8, s1: 3.4, count: 460, amt: .8*billow, smoke: .75, grav: [0,.6,0],
       c0: [1,.6,.3], c1: [.45,.39,.4], c2: [.16,.15,.19] }));
@@ -308,7 +310,7 @@ function balistik(p, ctx) {
     s.cam.tx = lerp(s.cam.tx, c[0], follow); s.cam.ty = lerp(s.cam.ty, c[1], follow); s.cam.dist *= 1 - .28*follow;
   }
   const arc = seg(p, .72, .9);
-  if (arc > 0) s.lines.push({ mode: 2, from: [-15, -5, -6], to: [15, -7, -6], height: 14, prog: arc, dash: 70, color: [...hex('#bda8ff'), .8*(1 - seg(p, .95, 1))] });
+  if (arc > 0) s.lines.push({ mode: 2, from: [-15, -5, -6], to: [15, -7, -6], height: 14, prog: arc, dash: 70, color: [...hex(ACCENT), .8*(1 - seg(p, .95, 1))] });
 
   anatomy(ctx, s, a, p, .355, .46);
   s.shake = ignite*(1 - seg(p, .22, .34))*.14 + heat*.1;
@@ -325,7 +327,7 @@ const nukCam = track([
   [.75, { yaw: .7, pitch: .11, dist: 25, ty: 3.6 }], [1, { yaw: .85, pitch: .17, dist: 27, ty: 3.6 }]
 ]);
 function nuklir(p, ctx) {
-  const s = base(6, '#ffc23c');
+  const s = base(6, ACCENT);
   s.cam = nukCam(p);
   s.main = 'burst';
   const age = clamp((p - .1) / .84), boom = p >= .1;
@@ -350,7 +352,7 @@ function nuklir(p, ctx) {
 
 /* ---------------- 7. berkas ---------------- */
 function berkas(p, ctx) {
-  const s = base(0, '#e9e2c4');
+  const s = base(0, ACCENT);
   s.cam = { ...CAM, yaw: p*1.6, pitch: .72, dist: 22, side: 0, my: .1 };
   s.main = 'disc'; s.swarm = { alpha: .34 };
   s.ground = ground({ y: -2.25, size: 14, polar: 1, fill: 0, base: [.05,.06,.05], line: [.3,.34,.24], grid: .5, fog: [0,0,0], alpha: .6 });
@@ -361,14 +363,14 @@ function berkas(p, ctx) {
 
 /* ---------------- 8. hanggar (interaktif) ---------------- */
 export const UNITS = {
-  jet:     { dist: 16,   y: 0,    s: 1,   floor: -2.8, ty: 0,  name: 'AL-7 Alap-alap', action: 'Lepas rudal' },
-  tank:    { dist: 16,   y: -1.2, s: 1,   floor: -1.22, ty: .2, name: 'BD-90 Badak',   action: 'Tembak meriam' },
+  jet:     { dist: 12.5, y: -.25, s: 1,   floor: -2.8, ty: 0,  name: 'Su-37', action: 'Lepas rudal' },
+  tank:    { dist: 12.5, y: -.95, s: 1,   floor: -.96, ty: .1, name: 'T-72B3',       action: 'Tembak meriam' },
   missile: { dist: 12.5, y: 0,    s: 1.1, floor: -2.6, ty: 0,  name: 'RD-4 Kilat',     action: 'Nyalakan motor' },
   sub:     { dist: 18.5, y: 0,    s: 1,   floor: -2.6, ty: .3, name: 'KS-12 Hiu',      action: 'Luncurkan' },
   icbm:    { dist: 18,   y: 0,    s: .9,  floor: -4.0, ty: 0,  name: 'LX-1 Lintas',    action: 'Pisahkan tingkat' }
 };
 export function hanggar(unit, ctx) {
-  const lab = ctx.lab, t = ctx.time, cfg = UNITS[unit], s = base(0, lab.color);
+  const lab = ctx.lab, t = ctx.time, cfg = UNITS[unit], s = base(0, ACCENT);
   s.cam = { ...CAM, yaw: .6 + lab.yaw, pitch: .24 + lab.pitch, dist: cfg.dist*(1 + lab.explode*.3), ty: cfg.ty, side: 1, my: .46 };
   const fired = unit === lab.to ? lab.actT : 99;
   const a = actor(unit, [0, cfg.y, 0], [0,0,0], cfg.s, { explode: lab.explode, holo: lab.mode === 'holo' ? 1 : 0, prop: t*4,
@@ -379,7 +381,7 @@ export function hanggar(unit, ctx) {
     a.u.store = fired < 2.4 ? clamp(fired/1.8) : 0;
     const m = matrixOf(a), ex = smooth(lab.explode);
     for (const side of [1, -1]) {
-      s.emitters.push(flame(m, [-3.72 - 1.6*ex, 0, side*(.36 + .25*ex)], [-1,0,0], { speed: 8, spread: .2, life: .18, s0: .45, s1: .1, count: 180, amt: (fired < 2.4 ? 1 : .55)*(1 - ex) }));
+      s.emitters.push(flame(m, [NOZZLE[0] - 1.6*ex, 0, side*(NOZZLE[2] + .25*ex)], [-1,0,0], { speed: 8, spread: .2, life: .18, s0: .45, s1: .1, count: 180, amt: (fired < 2.4 ? 1 : .55)*(1 - ex) }));
     }
   } else if (unit === 'tank') cannon(s, a, fired/1.7);
   else if (unit === 'missile') {
@@ -405,7 +407,7 @@ export function hanggar(unit, ctx) {
 
 /* ---------------- 9. penutup ---------------- */
 function akhir(p, ctx) {
-  const s = base(0, '#ff8a4c');
+  const s = base(0, ACCENT);
   s.cam = { ...CAM, yaw: Math.sin(ctx.time*.3)*.1, pitch: .02, dist: 18, ty: -1.3, side: 0, my: .2 };
   s.main = 'text'; s.swarm = { alpha: .8 };
   s.emitters.push(emit({ o: [0,-6,0], box: [24,1,8], d: [0,1,0], speed: 1.3, life: 7, s0: .08, s1: .03, count: 260, amt: .8 }));

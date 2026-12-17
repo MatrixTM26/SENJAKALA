@@ -9,7 +9,7 @@ import { buildTank } from './models/tank.js';
 import { buildMissile } from './models/missile.js';
 import { buildSubmarine } from './models/submarine.js';
 import { buildICBM } from './models/icbm.js';
-import { $, $$, REDUCED, FINE, fmt, splitChars, scatter, scramble, shards, tileWipe, countUp, setupCursor } from './lib/ui.js';
+import { $, $$, REDUCED, FINE, fmt, splitChars, scatter, shards, tileWipe, countUp, setupCursor } from './lib/ui.js';
 
 /* urutan bab sama dengan urutan adegan */
 const ORDER = ['hero', 'udara', 'darat', 'rudal', 'laut', 'balistik', 'nuklir', 'berkas', 'hanggar', 'akhir'];
@@ -18,12 +18,14 @@ const BLIPS = [3, 5, 2, 5, 4, 7, 7, 3, 3, 2];
 /* titik lompat dalam tiap bab (pecahan dari span) */
 const JUMP = { hero: 0, udara: .02, darat: .02, rudal: .02, laut: .02, balistik: .02, nuklir: 0, berkas: .1, hanggar: .3, akhir: .65 };
 /* semua angka di bawah ini karangan untuk pertunjukan */
+const ACCENT = '#b6f36a';
+/* berkas: peran dan ciri yang terlihat saja, tanpa angka teknis */
 const INFO = {
-  jet:     { c: '#7fd8ff', nm: 'AL-7 Alap-alap', cls: 'Jet tempur delta', r: [['Kecepatan', 92], ['Kelincahan', 88], ['Daya hancur', 54], ['Siluman', 41]] },
-  tank:    { c: '#ffab4a', nm: 'BD-90 Badak', cls: 'Tank tempur utama', r: [['Perlindungan', 90], ['Daya hancur', 82], ['Kecepatan', 36], ['Siluman', 12]] },
-  missile: { c: '#ff5f42', nm: 'RD-4 Kilat', cls: 'Rudal jelajah', r: [['Kecepatan', 85], ['Jangkauan', 64], ['Akurasi', 90], ['Siluman', 58]] },
-  sub:     { c: '#2ff0cc', nm: 'KS-12 Hiu', cls: 'Kapal selam rudal', r: [['Siluman', 95], ['Jangkauan', 88], ['Kecepatan', 30], ['Daya hancur', 70]] },
-  icbm:    { c: '#bda8ff', nm: 'LX-1 Lintas', cls: 'Rudal balistik antarbenua', r: [['Jangkauan', 100], ['Kecepatan', 97], ['Daya hancur', 99], ['Ketahanan', 46]] }
+  jet:     { nm: 'Su-37', cls: 'Jet tempur', tag: 'MODEL 3D', f: ['Kanard di depan sayap', 'Dua sirip ekor berjarak lebar', 'Dua mesin dan nosel berdampingan'] },
+  tank:    { nm: 'T-72B3', cls: 'Tank tempur utama', tag: 'MODEL 3D', f: ['Kubah cor rendah berbentuk piringan', 'Enam roda jalan di tiap sisi', 'Lapis reaktif di kubah dan glasis'] },
+  missile: { nm: 'RD-4 Kilat', cls: 'Rudal jelajah', tag: 'REKAAN', f: ['Pencari sasaran di hidung', 'Empat sirip kendali di ekor', 'Motor roket satu tingkat'] },
+  sub:     { nm: 'KS-12 Hiu', cls: 'Kapal selam rudal', tag: 'REKAAN', f: ['Menara dengan sirip menara', 'Baling-baling tujuh bilah', 'Lima palka peluncur'] },
+  icbm:    { nm: 'LX-1 Lintas', cls: 'Rudal balistik antarbenua', tag: 'REKAAN', f: ['Tiga tingkat bertumpuk', 'Kerucut hidung dua belahan', 'Empat nosel kecil di tingkat satu'] }
 };
 const ACT_SOUND = { jet: 'launch', tank: 'shot', missile: 'launch', sub: 'splash', icbm: 'launch' };
 /* suara pemicu: [bab, progres, nama] */
@@ -68,7 +70,6 @@ function boot() {
   const heroScatter = scatter(heroChars, 5);
   const headScatter = {};
   $$('.scat').forEach((h, i) => { headScatter[h.closest('.chapter').id] = scatter(splitChars(h), 20 + i); });
-  const kickers = $$('[data-scr]').map(el => { el.dataset.t = el.textContent; return el; });
 
   /* langkah per bab */
   const stepBlocks = $$('.steps').map(ol => {
@@ -82,10 +83,10 @@ function boot() {
   const cardsEl = $('#cards');
   cardsEl.innerHTML = KEYS.map((k, i) => {
     const d = INFO[k];
-    return `<article class="card" style="--c:${d.c}"><header><span>BERKAS ${i + 1}/${KEYS.length}</span><span class="stamp">FIKSI</span></header>
+    return `<article class="card"><header><span>BERKAS ${i + 1}/${KEYS.length}</span><span class="stamp">${d.tag}</span></header>
       <canvas class="sil" aria-hidden="true"></canvas>
       <div><h3>${d.nm}</h3><p>${d.cls}</p></div>
-      <div class="viz">${d.r.map(([n, v]) => `<div class="bar" style="--v:${v / 100}"><span>${n}</span><i></i><b>${v}</b></div>`).join('')}</div></article>`;
+      <ul class="feat">${d.f.map(t => `<li>${t}</li>`).join('')}</ul></article>`;
   }).join('');
   const cardList = $$('.card', cardsEl);
   const dossierPts = {};
@@ -107,12 +108,12 @@ function boot() {
       }
       const pad = 14 * dpr, sc = Math.min((cv.width - pad * 2) / (x1 - x0), (cv.height - pad * 2) / (y1 - y0));
       const ox = (cv.width - (x1 - x0) * sc) / 2 - x0 * sc, oy = (cv.height - (y1 - y0) * sc) / 2 - y0 * sc;
-      g.fillStyle = INFO[k].c;
+      g.fillStyle = ACCENT;
       for (const m of q) {
         g.globalAlpha = .25 + .75 * (m[2] - z0) / (z1 - z0 || 1);
         g.fillRect(m[0] * sc + ox, m[1] * sc + oy, 1.5 * dpr, 1.5 * dpr);
       }
-      g.globalAlpha = .35; g.strokeStyle = INFO[k].c; g.lineWidth = dpr;
+      g.globalAlpha = .35; g.strokeStyle = ACCENT; g.lineWidth = dpr;
       g.beginPath(); g.moveTo(0, cv.height - dpr); g.lineTo(cv.width, cv.height - dpr); g.stroke();
     });
   }
@@ -145,7 +146,7 @@ function boot() {
   const prog = (id, y) => { const m = metrics[id]; return m.span ? clamp((y - m.top) / m.span) : 0; };
 
   /* ---------- hanggar ---------- */
-  const lab = { from: 'jet', to: 'jet', t: 1, explode: 0, explodeTo: 0, mode: 'solid', yaw: 0, pitch: 0, vel: 0, color: '#b6f36a', actT: 99 };
+  const lab = { from: 'jet', to: 'jet', t: 1, explode: 0, explodeTo: 0, mode: 'solid', yaw: 0, pitch: 0, vel: 0, color: ACCENT, actT: 99 };
   function describe() {
     const d = INFO[lab.to];
     $('#act').textContent = UNITS[lab.to].action;
@@ -217,8 +218,6 @@ function boot() {
   const io = new IntersectionObserver(entries => entries.forEach(en => {
     if (!en.isIntersecting || en.target.classList.contains('seen')) return;
     en.target.classList.add('seen');
-    const k = $('[data-scr]', en.target);
-    if (k) scramble(k, k.dataset.t, 800);
     $$('[data-count]', en.target).forEach(el => { if (!el.dataset.done) { el.dataset.done = 1; countUp(el); } });
   }), { rootMargin: '0px 0px -30% 0px' });
   sections.forEach(s => io.observe(s));

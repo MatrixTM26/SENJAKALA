@@ -1,13 +1,15 @@
-/* Kapal selam rekaan "KS-12 Hiu". Haluan ke arah +X. */
+/* Kapal selam rekaan "KS-12 Hiu" (bukan tiruan jenis nyata). Haluan ke arah +X. */
 import { createMesh, MAT, ANIM } from '../lib/mesh.js';
 
-const HULL = [.11,.16,.19], HULL2 = [.15,.21,.25], KEEL = [.36,.09,.06], DARK = [.02,.03,.04], BRONZE = [.6,.43,.16], METAL = [.3,.33,.35];
+const HULL = [.13,.15,.17], HULL2 = [.17,.2,.22], KEEL = [.12,.09,.09], DARK = [.02,.03,.04], BRONZE = [.38,.3,.18], METAL = [.3,.33,.35];
 
 export const HATCHES = [-.35, -.75, -1.15, -1.55, -1.95];
 
 export function buildSubmarine() {
   const m = createMesh(47);
-  const hull = p => p[1] < -.22 ? KEEL : HULL;
+  /* ubin peredam bunyi: selang-seling tipis menurut posisi */
+  const tile = (c, p) => { const k = (Math.floor(p[0]*5) + Math.floor(Math.atan2(p[2], p[1])*6)) & 1 ? 1.07 : .93; return c.map(v => v*k); };
+  const hull = p => tile(p[1] < -.22 ? KEEL : HULL, p);
 
   /* lambung tiga bagian */
   m.part({ paint: hull, exp: [-1.3,0,0] });
@@ -18,7 +20,7 @@ export function buildSubmarine() {
   m.lathe([[1.8,.79],[2.9,.74],[3.6,.58],[4.05,.34],[4.2,.004]], 36);
   m.part({ color: DARK, exp: [1.3,0,0] });
   for (const [y, z] of [[.14,.2],[.14,-.2],[-.14,.2],[-.14,-.2]]) m.cyl([3.9,y,z], [4.13,y,z], .085, .085, 12);
-  m.part({ color: [.6,.95,1], mat: MAT.GLOW, exp: [1.3,0,0] });
+  m.part({ color: [.05,.06,.07], mat: MAT.METAL, exp: [1.3,0,0] });
   for (const s of [1,-1]) for (let i = 0; i < 4; i++) m.box([2.0 + i*.28, .05, s*(.8 - i*.03)], [.07,.05,.03]);
 
   /* menara */
@@ -36,7 +38,7 @@ export function buildSubmarine() {
   m.cyl([1.05,2.6,0], [1.2,2.6,0], .05, .05, 8);
   m.cyl([.75,1.75,0], [.75,2.35,0], .045, .035, 8);
   m.cyl([.45,1.75,0], [.45,2.1,0], .08, .06, 8);
-  m.part({ color: [1,.2,.1], mat: MAT.GLOW, ...S });
+  m.part({ color: [.85,.85,.8], mat: MAT.GLOW, ...S });
   m.box([.2,1.79,0], [.09,.05,.09]);
   for (const s of [1,-1]) {
     m.part({ color: HULL, exp: [0,1.5,s*.8], group: 1 });
