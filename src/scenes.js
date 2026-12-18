@@ -364,13 +364,15 @@ function berkas(p, ctx) {
 /* ---------------- 8. hanggar (interaktif) ---------------- */
 export const UNITS = {
   jet:     { dist: 12.5, y: -.25, s: 1,   floor: -2.8, ty: 0,  name: 'Su-37', action: 'Lepas rudal' },
-  tank:    { dist: 12.5, y: -.95, s: 1,   floor: -.96, ty: .1, name: 'T-72B3',       action: 'Tembak meriam' },
+  tank:    { dist: 13.8, y: -.95, s: 1,   floor: -.96, ty: .1, name: 'T-72B3',       action: 'Tembak meriam' },
   missile: { dist: 12.5, y: 0,    s: 1.1, floor: -2.6, ty: 0,  name: 'RD-4 Kilat',     action: 'Nyalakan motor' },
   sub:     { dist: 18.5, y: 0,    s: 1,   floor: -2.6, ty: .3, name: 'KS-12 Hiu',      action: 'Luncurkan' },
   icbm:    { dist: 18,   y: 0,    s: .9,  floor: -4.0, ty: 0,  name: 'LX-1 Lintas',    action: 'Pisahkan tingkat' }
 };
 export function hanggar(unit, ctx) {
   const lab = ctx.lab, t = ctx.time, cfg = UNITS[unit], s = base(0, ACCENT);
+  /* cahaya studio netral supaya warna cat model tidak tertutup rona hijau */
+  s.light = { sun: norm([-.35,.75,.55]), sunCol: [1.1,1.05,.95], sky: [.3,.32,.32], gnd: [.1,.1,.09] };
   s.cam = { ...CAM, yaw: .6 + lab.yaw, pitch: .24 + lab.pitch, dist: cfg.dist*(1 + lab.explode*.3), ty: cfg.ty, side: 1, my: .46 };
   const fired = unit === lab.to ? lab.actT : 99;
   const a = actor(unit, [0, cfg.y, 0], [0,0,0], cfg.s, { explode: lab.explode, holo: lab.mode === 'holo' ? 1 : 0, prop: t*4,

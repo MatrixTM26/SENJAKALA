@@ -4,7 +4,8 @@
 import { createMesh, scaled, MAT, ANIM } from '../lib/mesh.js';
 
 export const K = .8;
-const GREEN = [.2,.25,.15], DKGRN = [.14,.17,.105], DUST = [.4,.34,.22], STEEL = [.23,.22,.2], RUBBER = [.06,.06,.055], DARK = [.04,.04,.035], GLASSC = [.1,.16,.18], TRACK = [.1,.095,.085];
+const GREEN = [.17,.19,.135], ERA = [.15,.17,.115], SKIRT = [.175,.195,.14], DUST = [.27,.24,.18], STEEL = [.15,.16,.155], RUBBER = [.03,.03,.03],
+  DARK = [.035,.035,.03], GLASSC = [.08,.11,.13], TRACK = [.13,.115,.1], CAST = [.165,.185,.13];
 
 export const TURRET_PIVOT = [.35*K, 1.3*K, 0];
 export const MUZZLE = [6.1*K, 1.86*K, 0];
@@ -14,107 +15,127 @@ export const WHEEL_R = .38*K;
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, a[2] + (b[2]-a[2])*t];
-const dusty = c => mix(DUST, GREEN, clamp((c[1]/K - .3) / .8));
+const dusty = (base = GREEN) => c => mix(DUST, base, clamp((c[1]/K - .25) / .7));
 
-/* kurva superelips pada denah kubah */
-const sup = (t, rx, rz, e) => { const c = Math.cos(t), s = Math.sin(t); return [Math.sign(c)*Math.abs(c)**(2/e)*rx, Math.sign(s)*Math.abs(s)**(2/e)*rz]; };
-/* tinggi y, jari-jari x, jari-jari z, geser x */
-const LV = [[1.3,1.65,1.15,0],[1.62,1.68,1.22,0],[1.88,1.6,1.18,-.05],[2.08,1.45,1.02,-.12],[2.2,1.25,.85,-.14]];
-const E = 2.5, CX = .25;
-function level(y) {
+/* kubah cor: penampang [x, setengah lebar, setengah tinggi, tengah y] sepanjang x */
+const TS = [[-1.62,.3,.14,1.46],[-1.5,.75,.3,1.6],[-1.2,1.02,.4,1.7],[-.6,1.18,.45,1.75],[.2,1.22,.47,1.77],[.9,1.16,.46,1.76],
+  [1.45,1.0,.4,1.7],[1.85,.8,.34,1.64],[2.1,.52,.26,1.58],[2.22,.12,.1,1.58]];
+const TE = 2.6;
+function tsAt(x) {
   let i = 0;
-  while (i < LV.length - 2 && y > LV[i+1][0]) i++;
-  const a = LV[i], b = LV[i+1], t = clamp((y - a[0]) / (b[0] - a[0]));
-  return [1, 2, 3].map(k => a[k] + (b[k] - a[k]) * t);
+  while (i < TS.length - 2 && x > TS[i+1][0]) i++;
+  const a = TS[i], b = TS[i+1], t = clamp((x - a[0]) / (b[0] - a[0]));
+  return { w: a[1] + (b[1]-a[1])*t, h: a[2] + (b[2]-a[2])*t, yc: a[3] + (b[3]-a[3])*t };
 }
-/* titik di kulit kubah (sudut parametrik t, tinggi y, menjauh d) beserta arah luar pada denah */
-function skin(t, y, d = 0) {
-  const [rx, rz, dx] = level(y), [px, pz] = sup(t, rx, rz, E);
-  let nx = Math.sign(px)*Math.abs(px/rx)**(E-1)/rx, nz = Math.sign(pz)*Math.abs(pz/rz)**(E-1)/rz;
-  const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
-  return { p: [CX + dx + px + nx*d, y, pz + nz*d], n: [nx, nz], yaw: Math.atan2(-nz, nx) };
+const roof = x => { const s = tsAt(x); return s.yc + s.h; };
+
+/* kotak dengan kemiringan: putar tilt di sumbu z lokal, lalu yaw di sumbu y; sumbu x lokal = arah luar */
+function slab(m, c, [sx, sy, sz], yaw = 0, tilt = 0) {
+  const ct = Math.cos(tilt), st = Math.sin(tilt), cy = Math.cos(yaw), sy2 = Math.sin(yaw);
+  const P = (i, j, k) => {
+    let x = i*sx/2, y = j*sy/2, z = k*sz/2;
+    [x, y] = [x*ct - y*st, x*st + y*ct];
+    [x, z] = [x*cy + z*sy2, -x*sy2 + z*cy];
+    return [c[0] + x, c[1] + y, c[2] + z];
+  };
+  m.quad(P(1,-1,-1), P(1,1,-1), P(1,1,1), P(1,-1,1));
+  m.quad(P(-1,-1,1), P(-1,1,1), P(-1,1,-1), P(-1,-1,-1));
+  m.quad(P(-1,1,-1), P(-1,1,1), P(1,1,1), P(1,1,-1));
+  m.quad(P(-1,-1,1), P(-1,-1,-1), P(1,-1,-1), P(1,-1,1));
+  m.quad(P(-1,-1,1), P(1,-1,1), P(1,1,1), P(-1,1,1));
+  m.quad(P(1,-1,-1), P(-1,-1,-1), P(-1,1,-1), P(1,1,-1));
 }
 
 export function buildTank() {
   const m = scaled(createMesh(23), K);
-
-  /* lambung: profil samping dengan pelat glasis miring */
   const gy = x => 1.3 - .32*(x - 1.5), tilt = Math.atan(-.32);
-  m.part({ paint: dusty });
+
+  /* ---------- lambung ---------- */
+  m.part({ paint: dusty() });
   m.plate([[-3.35,.45],[-3.5,.8],[-3.38,1.28],[1.5,1.3],[3.5,.66],[3.28,.42]].map(([x, y]) => [x, y, 0]), 2.3);
-  /* dek mesin */
-  m.part({ color: DKGRN });
-  m.box([-2.4,1.35,0], [1.7,.09,1.5]);
+  /* dek mesin: dua kisi besar dan tutup tengah */
+  m.part({ color: ERA });
+  m.box([-2.35,1.345,0], [1.75,.08,1.6]);
   m.part({ color: DARK });
-  for (let i = 0; i < 9; i++) m.box([-3.0 + i*.17,1.405,0], [.07,.03,1.2]);
+  for (const z of [-.42, .42]) for (let i = 0; i < 9; i++) m.box([-3.05 + i*.17,1.395,z], [.07,.03,.62]);
   m.part({ color: STEEL, mat: MAT.METAL });
-  m.cyl([-3.25,1.4,-.85], [-3.25,1.78,-.85], .1, .09, 10);
-  /* kap lampu dan penutup pengemudi di glasis */
-  m.part({ paint: dusty });
-  m.cyl([2.45,gy(2.45) - .05,0], [2.45,gy(2.45) + .08,0], .27, .25, 18);
+  m.cyl([-3.25,1.4,-.9], [-3.25,1.8,-.9], .1, .09, 10);
+  /* penutup pengemudi dan periskop di glasis */
+  m.part({ paint: dusty() });
+  m.cyl([2.5,gy(2.5) - .05,0], [2.5,gy(2.5) + .1,0], .3, .27, 18);
   m.part({ color: GLASSC, mat: MAT.GLASS });
-  for (const z of [-.2, 0, .2]) m.obox([2.68,gy(2.68) + .05,z], [.07,.05,.11], [0,0,tilt]);
-  /* lapis reaktif pada glasis */
-  m.part({ color: DKGRN, exp: [0,.45,0], group: 0 });
-  for (const x of [2.0, 2.28, 2.56, 2.84, 3.12]) for (let c = -4; c <= 4; c++) {
-    if (Math.abs(c) < 2 && x < 2.7) continue;
-    m.obox([x,gy(x) + .035,c*.25], [.2,.05,.215], [0,0,tilt]);
+  for (const z of [-.24, 0, .24]) m.obox([2.77,gy(2.77) + .06,z], [.08,.06,.13], [0,0,tilt]);
+  /* lapis reaktif pada glasis: tiga baris petak besar */
+  m.part({ color: ERA, exp: [0,.45,0], group: 0 });
+  for (const x of [2.0, 2.42, 2.84]) for (let c = -3; c <= 3; c++) {
+    if (Math.abs(c) < 2 && x < 2.8) continue;
+    m.obox([x,gy(x) + .04,c*.32], [.36,.06,.3], [0,0,tilt]);
+  }
+  m.obox([3.2,gy(3.2) + .035,-.78], [.26,.05,.46], [0,0,tilt]);
+  m.obox([3.2,gy(3.2) + .035,.78], [.26,.05,.46], [0,0,tilt]);
+  /* kabel derek di sisi glasis */
+  m.part({ color: [.14,.12,.1] });
+  for (const z of [-.98, .98]) {
+    m.cyl([1.65,gy(1.65) + .05,z], [3.25,gy(3.25) + .05,z], .035, .035, 6);
+    m.cyl([3.25,gy(3.25) + .05,z], [3.4,gy(3.4) - .02,z], .05, .05, 6);
   }
   /* pelat pengatur arus air dan kait derek */
-  m.part({ color: DKGRN });
-  m.plate([[3.28,.7,-1.0],[3.6,1.02,-1.0],[3.6,1.02,1.0],[3.28,.7,1.0]], .04);
+  m.part({ color: ERA });
+  m.plate([[3.28,.7,-1.0],[3.66,1.04,-1.0],[3.66,1.04,1.0],[3.28,.7,1.0]], .05);
   m.part({ color: STEEL, mat: MAT.METAL });
-  for (const z of [-.9, .9]) m.box([3.52,.6,z], [.12,.1,.12]);
+  for (const z of [-.8, .8]) m.box([3.55,.56,z], [.14,.12,.12]);
 
   for (const s of [1, -1]) {
     const z = s*TREAD.z / K, out = [0, 0, s*1.25];
 
-    /* sayap lambung, lumpur depan dan lampu */
-    m.part({ color: DKGRN, exp: [0,.55,s*.9] });
-    m.box([-.05,1.08,s*1.48], [6.1,.05,.72]);
-    m.plate([[3.0,1.08,s*1.12],[3.5,.8,s*1.12],[3.5,.8,s*1.84],[3.0,1.08,s*1.84]], .05);
-    m.plate([[-3.1,1.08,s*1.12],[-3.55,.9,s*1.12],[-3.55,.9,s*1.84],[-3.1,1.08,s*1.84]], .05);
-    m.part({ color: [.42,.38,.26], mat: MAT.GLASS });
-    m.box([3.18,1.19,s*1.42], [.12,.1,.14]);
+    /* sayap: pelat tebal, kotak lapis reaktif di atasnya, apron karet hitam di depan */
+    m.part({ color: ERA, exp: [0,.55,s*.9] });
+    m.box([-.05,1.12,s*1.48], [6.1,.12,.74]);
+    for (const x of s > 0 ? [-2.65, -1.85, 1.75, 2.55] : [-2.65, -1.85, 1.9, 2.55]) m.box([x,1.235,s*1.5], [.7,.1,.5]);
+    m.plate([[-3.1,1.14,s*1.12],[-3.55,.9,s*1.12],[-3.55,.9,s*1.85],[-3.1,1.14,s*1.85]], .05);
+    m.part({ color: RUBBER, mat: MAT.RUBBER, exp: [.7,0,s*.9] });
+    m.plate([[3.05,1.16,s*1.12],[3.62,.56,s*1.12],[3.62,.56,s*1.86],[3.05,1.16,s*1.86]], .05);
+    m.box([3.6,.58,s*1.49], [.06,.06,.76]);
+    m.part({ color: [.5,.46,.34], mat: MAT.GLASS });
+    m.box([3.1,1.26,s*1.42], [.1,.1,.14]);
 
-    /* rok samping karet: empat panel, tepi bawah dibiarkan terbuka agar roda terlihat */
+    /* rok samping: empat panel berpaku, tepi bawah terbuka supaya roda terlihat */
     for (let i = 0; i < 4; i++) {
       const x0 = 2.95 - i*1.05;
-      m.part({ color: DKGRN, exp: [(i - 1.5)*.2,.15,s*2.0], group: 1 });
-      m.box([x0 - .5,.8,s*1.82], [1.0,.58,.05]);
-      m.part({ color: RUBBER, mat: MAT.RUBBER, exp: [(i - 1.5)*.2,.15,s*2.0], group: 1 });
-      for (const y of [.58, .8, 1.02]) m.box([x0 - .5,y,s*1.855], [.96,.03,.03]);
+      m.part({ color: SKIRT, exp: [(i - 1.5)*.2,.15,s*2.0], group: 1 });
+      m.box([x0 - .5,.78,s*1.82], [1.0,.6,.05]);
+      m.part({ color: DARK, exp: [(i - 1.5)*.2,.15,s*2.0], group: 1 });
+      m.box([x0 - .5,1.1,s*1.8], [1.02,.05,.08]);
+      for (let r = 0; r < 6; r++) for (const y of [.55, 1.0]) m.box([x0 - .9 + r*.16,y,s*1.85], [.03,.03,.02]);
     }
     /* tangki bahan bakar di sayap kanan, kotak perkakas di kiri */
     if (s > 0) {
-      m.part({ paint: dusty, exp: [0,.9,s*1.0] });
-      m.loft([[-1.3,.05,.05,1.3,1.47],[-1.2,.27,.2,1.3,1.47],[1.2,.27,.2,1.3,1.47],[1.3,.05,.05,1.3,1.47]], 14, 3.2);
+      m.part({ paint: dusty(ERA), exp: [0,.9,s*1.0] });
+      m.loft([[-1.3,.05,.05,1.35,1.5],[-1.2,.22,.15,1.35,1.5],[1.2,.22,.15,1.35,1.5],[1.3,.05,.05,1.35,1.5]], 14, 3.2);
       m.part({ color: STEEL, mat: MAT.METAL, exp: [0,.9,s*1.0] });
-      for (const x of [-.7, 0, .7]) m.box([x,1.3,1.47], [.05,.44,.56]);
+      for (const x of [-.7, 0, .7]) m.box([x,1.35,1.5], [.05,.34,.46]);
     } else {
-      m.part({ paint: dusty, exp: [0,.9,s*1.0] });
-      m.box([.55,1.24,-1.45], [1.0,.28,.44]);
+      m.part({ paint: dusty(ERA), exp: [0,.9,s*1.0] });
+      m.box([.5,1.3,-1.46], [1.1,.3,.5]);
+      m.part({ color: DARK, exp: [0,.9,s*1.0] });
+      m.box([.5,1.46,-1.46], [1.12,.03,.52]);
     }
-    /* drum bahan bakar di belakang */
-    m.part({ color: DKGRN, exp: [-.8,.7,s*.8] });
-    m.cyl([-3.0,1.4,s*1.42], [-2.1,1.4,s*1.42], .26, .26, 18);
-    m.part({ color: STEEL, mat: MAT.METAL, exp: [-.8,.7,s*.8] });
-    for (const x of [-2.9, -2.2]) m.cyl([x,1.4,s*1.42], [x + .05,1.4,s*1.42], .275, .275, 18, false);
 
-    /* roda: dua ban karet, cakram baja berlubang, tutup poros */
+    /* roda: dua ban karet, cakram baja dengan enam lubang berpola kipas */
     const wheel = (x, y, r, kind = 0) => {
       const base = { anim: ANIM.WHEEL, pivot: [x*K, y*K, z*K], exp: out, group: 1 };
       m.part({ color: RUBBER, mat: MAT.RUBBER, ...base });
       for (const q of [-1, 1]) m.cyl([x,y,z + q*.07], [x,y,z + q*.25], r, r, 24);
       m.part({ color: STEEL, mat: MAT.METAL, ...base });
-      m.cyl([x,y,z - .26], [x,y,z + .26], r*.7, r*.7, 20);
+      m.cyl([x,y,z - .26], [x,y,z + .26], r*.72, r*.72, 20);
+      m.cyl([x,y,z + s*.255], [x,y,z + s*.3], r*.68, r*.68, 20);
       m.part({ color: DARK, ...base });
       for (let k = 0; k < 6; k++) {
-        const a = k / 6 * Math.PI * 2 + .26;
-        m.box([x + Math.cos(a)*r*.46, y + Math.sin(a)*r*.46, z + s*.265], [r*.22,r*.14,.02], a);
+        const a = k / 6 * Math.PI * 2 + .3;
+        m.box([x + Math.cos(a)*r*.47, y + Math.sin(a)*r*.47, z + s*.305], [r*.4,r*.17,.03], a + .65);
       }
       m.part({ color: STEEL, mat: MAT.METAL, ...base });
-      m.cyl([x,y,z + s*.26], [x,y,z + s*.33], r*.2, r*.16, 12);
+      m.cyl([x,y,z + s*.3], [x,y,z + s*.36], r*.22, r*.18, 12);
       if (kind === 1) for (let k = 0; k < 15; k++) {
         const a = k / 15 * Math.PI*2;
         for (const q of [-1, 1]) m.box([x + Math.cos(a)*(r + .02), y + Math.sin(a)*(r + .02), z + q*.18], [.11,.09,.1], a);
@@ -123,7 +144,6 @@ export function buildTank() {
     [-1.95,-1.15,-.35,.45,1.25,2.05].forEach(x => wheel(x, .43, .37));
     wheel(-2.9, .495, .4, 1);   /* roda penggerak */
     wheel(2.9, .495, .4);       /* roda pemandu */
-    /* roller pengembali */
     for (const x of [-1.5, -.1, 1.3]) {
       const base = { anim: ANIM.WHEEL, pivot: [x*K, .8*K, z*K], exp: out, group: 1 };
       m.part({ color: RUBBER, mat: MAT.RUBBER, ...base });
@@ -144,88 +164,88 @@ export function buildTank() {
     }
   }
 
-  /* belakang: gelondongan penarik dan dudukannya */
-  m.part({ color: [.3,.24,.17], exp: [-1.2,.5,0] });
-  m.cyl([-3.7,1.55,-1.15], [-3.7,1.55,1.15], .17, .17, 14);
+  /* belakang: gelondongan penarik di atas dudukan */
+  m.part({ color: [.17,.145,.11], exp: [-1.2,.5,0] });
+  m.cyl([-3.72,1.58,-1.15], [-3.72,1.58,1.15], .17, .17, 14);
   m.part({ color: STEEL, mat: MAT.METAL, exp: [-1.2,.5,0] });
-  for (const z of [-.7, .7]) m.box([-3.58,1.45,z], [.12,.34,.1]);
+  for (const z of [-.7, .7]) m.box([-3.58,1.46,z], [.12,.34,.1]);
 
-  /* kubah cor: cincin lapisan kubah dengan atap datar */
+  /* ---------- kubah cor ---------- */
   const T = { anim: ANIM.TURRET, pivot: TURRET_PIVOT, exp: [0,1.9,0], group: 2 };
   m.part({ color: DARK, ...T });
-  m.cyl([TURRET_PIVOT[0]/K,1.29,0], [TURRET_PIVOT[0]/K,1.4,0], 1.05, 1.05, 30);
-  m.part({ paint: dusty, ...T });
-  const segs = 40;
-  const ring = ([y, rx, rz, dx]) => Array.from({ length: segs }, (_, j) => {
-    const [px, pz] = sup(j / segs * Math.PI*2, rx, rz, E);
-    return [CX + dx + px, y, pz];
-  });
-  const rings = LV.map(ring);
-  m.surface(rings);
-  const roof = rings[rings.length - 1], c0 = [CX + LV[4][3], LV[4][0], 0];
-  for (let j = 0; j < segs; j++) m.tri([c0, roof[j], roof[(j + 1) % segs]], null, [1, 0, 1]);
-  /* topeng meriam cor */
-  m.part({ paint: dusty, ...T });
-  m.sphere([1.98,1.86,0], .46, .42, .52, 20, 10);
-  m.part({ color: RUBBER, mat: MAT.RUBBER, ...T });
-  m.cyl([2.3,1.86,0], [2.62,1.86,0], .27, .14, 14);
+  m.cyl([.35,1.29,0], [.35,1.42,0], 1.1, 1.1, 30);
+  m.part({ paint: dusty(CAST), ...T });
+  m.loft(TS, 40, TE);
+  /* topeng meriam dan penutup kanvas */
+  m.part({ paint: dusty(CAST), ...T });
+  m.obox([2.12,1.85,0], [.42,.74,1.0], [0,0,0]);
+  m.obox([2.0,1.85,0], [.4,.62,1.2], [0,0,0]);
+  m.part({ color: [.2,.22,.17], mat: MAT.RUBBER, ...T });
+  m.cyl([2.3,1.86,0], [2.8,1.86,0], .3, .15, 14);
 
-  /* lapis reaktif membentuk huruf V di muka kubah, dua baris */
-  m.part({ color: DKGRN, ...T });
-  for (const y of [1.76, 2.0]) for (const s of [1, -1]) for (const t of [.2, .42, .64, .86, 1.08]) {
-    const k = skin(s*t, y, .07);
-    m.obox([k.p[0], y, k.p[2]], [.12,.2,.3], [0,k.yaw,0]);
+  /* lapis reaktif membentuk V di muka kubah: dua tingkat blok miring */
+  const CONT = [[2.12,.52],[1.85,.8],[1.45,1.0],[.9,1.16],[.35,1.22]];
+  m.part({ color: ERA, ...T });
+  for (const s of [1, -1]) for (let k = 0; k < 4; k++) {
+    const [x0, z0] = CONT[k], [x1, z1] = CONT[k+1], dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
+    const nx = dz/len, nz = -dx/len, mx = (x0 + x1)/2, mz = (z0 + z1)/2, yaw = Math.atan2(-s*nz, nx);
+    slab(m, [mx + nx*.1, roof(mx) - .2, s*(mz + nz*.1)], [.18,.36,len*1.06], yaw, .5);
+    slab(m, [mx - nx*.12 - .12, roof(mx - .12) - .02, s*(mz - nz*.12)], [.17,.32,len*1.06], yaw, .3);
   }
-  /* peluncur granat asap, tiga tabung tiap sisi */
+  /* petak-petak lapis reaktif di atap */
+  for (const s of [1, -1]) for (const x of [.5, .82]) for (const z of [.52, .78, 1.0]) {
+    if (s > 0 && x < .6 && z < .7) continue;
+    m.obox([x,roof(x) + .03,s*z], [.24,.06,.21], [0,0,0]);
+  }
+  /* peluncur granat asap: dua baris tiga tabung di tiap pipi */
   m.part({ color: DARK, ...T });
-  for (const s of [1, -1]) for (let q = 0; q < 3; q++) {
-    const k = skin(s*(1.2 + q*.075), 2.02, .03), a = k.p, d = [k.n[0]*.1 + .2, .06, k.n[1]*.1];
-    m.cyl(a, [a[0] + d[0], a[1] + d[1], a[2] + d[2]], .04, .04, 8);
+  for (const s of [1, -1]) for (let r = 0; r < 2; r++) for (let q = 0; q < 3; q++) {
+    const a = [1.1 + q*.1, roof(1.1) - .06 + r*.1, s*(1.12 + q*.04)];
+    m.cyl(a, [a[0] + .26, a[1] + .06, a[2] + s*.1], .04, .04, 8);
   }
-  /* kerangkeng di belakang kubah */
-  m.part({ color: DKGRN, ...T });
-  const cage = [];
-  for (let i = 0; i <= 12; i++) cage.push(skin(Math.PI*(.66 + .68*i/12), 1.78, .17));
-  cage.forEach((k, i) => m.box([k.p[0], 1.78, k.p[2]], [.03,.55,.03]));
-  for (const y of [1.52, 2.04]) for (let i = 0; i < 12; i++) {
-    const a = skin(Math.PI*(.66 + .68*i/12), y, .17), b = skin(Math.PI*(.66 + .68*(i + 1)/12), y, .17);
-    const dx = b.p[0] - a.p[0], dz = b.p[2] - a.p[2];
-    m.obox([(a.p[0] + b.p[0])/2, y, (a.p[2] + b.p[2])/2], [Math.hypot(dx, dz) + .02,.04,.03], [0, Math.atan2(-dz, dx), 0]);
-  }
-  /* alat bidik penembak (kiri) dan lampu sorot */
-  m.part({ paint: dusty, ...T });
-  m.box([1.0,2.36,-.56], [.72,.34,.52]);
-  m.box([1.9,1.9,-.66], [.3,.3,.34]);
-  m.part({ color: GLASSC, mat: MAT.GLASS, ...T });
-  m.box([1.37,2.38,-.7], [.02,.14,.16]);
-  m.box([1.37,2.38,-.44], [.02,.14,.16]);
-  m.box([2.06,1.9,-.66], [.02,.2,.24]);
-  /* kupola komandan (kanan) dengan senapan mesin berat */
-  m.part({ paint: dusty, ...T });
-  m.cyl([-.05,2.2,.55], [-.05,2.44,.55], .35, .32, 22);
-  m.cyl([-.05,2.2,-.58], [-.05,2.3,-.58], .3, .29, 20);
+  /* alat bidik penembak (kiri) dengan dua lensa, lampu sorot di kiri topeng */
+  m.part({ paint: dusty(CAST), ...T });
+  m.box([1.0,roof(1.0) + .2,-.5], [.56,.4,.56]);
+  m.box([2.0,1.86,-.78], [.3,.3,.36]);
   m.part({ color: DARK, ...T });
-  m.cyl([-.05,2.44,.55], [-.05,2.5,.55], .3, .3, 20);
+  m.box([1.0,roof(1.0) + .42,-.5], [.6,.04,.6]);
   m.part({ color: GLASSC, mat: MAT.GLASS, ...T });
-  for (let k = 0; k < 8; k++) { const a = k/8*Math.PI*2; m.box([-.05 + Math.cos(a)*.34, 2.38, .55 + Math.sin(a)*.34], [.06,.08,.1], -a); }
+  for (const z of [-.34, -.66]) m.cyl([1.27,roof(1.0) + .22,z], [1.33,roof(1.0) + .22,z], .09, .09, 12);
+  m.box([2.17,1.87,-.78], [.02,.2,.24]);
+  /* kupola komandan (kanan) dengan senapan mesin berat, palka penembak (kiri) */
+  m.part({ paint: dusty(CAST), ...T });
+  m.cyl([-.15,2.2,.56], [-.15,2.46,.56], .36, .32, 22);
+  m.cyl([-.4,2.2,-.62], [-.4,2.3,-.62], .32, .3, 20);
+  m.part({ color: DARK, ...T });
+  m.cyl([-.15,2.46,.56], [-.15,2.52,.56], .31, .31, 20);
+  m.part({ color: GLASSC, mat: MAT.GLASS, ...T });
+  for (let k = 0; k < 8; k++) { const a = k/8*Math.PI*2; m.box([-.15 + Math.cos(a)*.35, 2.4, .56 + Math.sin(a)*.35], [.06,.09,.11], -a); }
   m.part({ color: STEEL, mat: MAT.METAL, ...T });
-  m.cyl([.05,2.62,.55], [1.1,2.68,.55], .028, .028, 8);
-  m.box([.0,2.6,.55], [.35,.1,.1]);
-  m.cyl([-.05,2.5,.55], [.0,2.6,.55], .03, .03, 6);
-  m.cyl([-1.0,2.15,.92], [-1.45,4.3,.98], .014, .006, 5);
+  m.cyl([-.05,2.66,.56], [1.0,2.72,.56], .03, .03, 8);
+  m.box([-.1,2.64,.56], [.38,.11,.11]);
+  m.cyl([-.15,2.52,.56], [-.08,2.64,.56], .03, .03, 6);
+  /* kotak simpanan di belakang kubah dan antena */
+  m.part({ paint: dusty(ERA), ...T });
+  m.box([-1.78,1.72,0], [.5,.42,1.1]);
+  m.part({ color: DARK, ...T });
+  for (let i = -2; i <= 2; i++) m.box([-2.04,1.72,i*.2], [.03,.36,.04]);
+  m.part({ color: STEEL, mat: MAT.METAL, ...T });
+  m.cyl([-1.0,2.22,.95], [-1.0,2.48,.95], .07, .06, 8);
+  m.cyl([-1.0,2.46,.95], [-1.5,4.6,1.0], .014, .006, 5);
 
-  /* laras 125 mm: pengusir gas di dua pertiga panjang, ikut terhentak */
+  /* laras: kerah di pangkal, pengusir gas di dua pertiga panjang, ikut terhentak */
   const B = { anim: ANIM.BARREL, pivot: TURRET_PIVOT, exp: [1.5,1.9,0], group: 3 };
-  m.part({ paint: dusty, ...B });
-  m.cyl([1.9,1.86,0], [6.0,1.86,0], .105, .088, 18);
-  m.cyl([4.35,1.86,0], [5.05,1.86,0], .14, .14, 18);
+  m.part({ paint: dusty(CAST), ...B });
+  m.cyl([2.7,1.86,0], [3.1,1.86,0], .14, .12, 18);
+  m.cyl([3.1,1.86,0], [6.0,1.86,0], .108, .09, 18);
+  m.cyl([4.3,1.86,0], [5.05,1.86,0], .145, .145, 18);
   m.part({ color: STEEL, mat: MAT.METAL, ...B });
-  for (const x of [4.35, 5.0]) m.cyl([x,1.86,0], [x + .06,1.86,0], .155, .155, 18);
-  m.cyl([5.9,1.86,0], [6.1,1.86,0], .105, .105, 16);
+  for (const x of [4.3, 5.0]) m.cyl([x,1.86,0], [x + .06,1.86,0], .16, .16, 18);
+  m.cyl([5.9,1.86,0], [6.1,1.86,0], .108, .108, 16);
 
   return {
     ...m.finish(),
-    scanAxis: [-1, 0, 0], scanRange: [-6.2*K, 3.8*K],
+    scanAxis: [-1, 0, 0], scanRange: [-6.2*K, 3.9*K],
     anchors: [
       { p: [1.1*K,.45*K,1.9*K], exp: [0,.15,2.0], text: 'Rantai dan roda', group: 1 },
       { p: [-.5*K,2.5*K,.5*K], exp: [0,1.9,0], text: 'Kubah putar', group: 2 },
